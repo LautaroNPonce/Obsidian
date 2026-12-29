@@ -1,0 +1,4 @@
+# La app se publica solo en Vercel. Con esto Netlify cancela sus publicaciones
+# mientras el proyecto siga conectado allá. Borrar cuando esté desactivado.
+[build]
+  ignore = "exit 0"

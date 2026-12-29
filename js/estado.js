@@ -9,16 +9,17 @@ export const estado = {
   lastGen: '',
   genCopiada: '',      // copiada del generador y todavía sin guardar
   af: 'all',           // filtro de categoría
-  setupMode: 'new',    // 'new' o 'change-master'
-  masterTemp: '',
+  pendiente: null,     // lo que falta confirmar: crear, pasar, recuperar o cambiar la clave
+  archivo: null,       // backup elegido para restaurar
+  ocupado: false,      // derivando una clave: un segundo toque no arranca otra
   alSecs: 300,
   idleSecs: 0,
   pendingImport: null,
   logCache: [],
-  // Bóveda y sal tal como esta pestaña las leyó o escribió por última vez. Si el
+  // Bóveda y llaves tal como esta pestaña las leyó o escribió por última vez. Si el
   // almacenamiento ya no coincide, otra pestaña lo cambió y no se pisa.
   vistoV: null,
-  vistoSal: null,
+  vistoLlave: null,
   turnoModal: 0,       // cambia al abrir o cerrar un diálogo: así «Cancelar» frena de verdad
 };
 export function getE() { return (estado.vaults[estado.av]?.entries) || []; }

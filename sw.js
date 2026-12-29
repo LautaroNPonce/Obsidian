@@ -1,6 +1,6 @@
 // Cambiar este número en cada publicación que toque archivos de la app: es lo que
 // hace que los celulares bajen la versión nueva y muestren el aviso.
-const CACHE = 'obsidian-v5';
+const CACHE = 'obsidian-v6';
 
 // Solo archivos propios. Los de terceros (CDN y fuentes) no se guardan acá: si el
 // CDN devolviera algo comprometido, quedaría en el dispositivo.
@@ -19,8 +19,12 @@ const ASSETS = [
   './css/principal.css',
   './js/acciones.js',
   './js/app.js',
+  './js/cifrado/argon.js',
   './js/cifrado/cifrado.js',
+  './js/cifrado/codigos.js',
+  './js/cifrado/sobre.js',
   './js/datos/almacen.js',
+  './js/datos/archivo-backup.js',
   './js/datos/avisos.js',
   './js/datos/boveda.js',
   './js/datos/registro.js',
@@ -32,6 +36,7 @@ const ASSETS = [
   './js/pantallas/borrador.js',
   './js/pantallas/bovedas.js',
   './js/pantallas/cambio-clave.js',
+  './js/pantallas/codigos-papel.js',
   './js/pantallas/desbloqueo.js',
   './js/pantallas/entrada.js',
   './js/pantallas/generador.js',
@@ -39,6 +44,8 @@ const ASSETS = [
   './js/pantallas/inicio.js',
   './js/pantallas/lista.js',
   './js/pantallas/principal.js',
+  './js/pantallas/recuperar.js',
+  './js/pantallas/restaurar.js',
   './js/pwa/actualizacion.js',
   './js/pwa/instalar.js',
   './js/sesion/autobloqueo.js',
@@ -50,6 +57,7 @@ const ASSETS = [
   './js/ui/portapapeles.js',
   './js/ui/texto.js',
   './js/ui/toast.js',
+  './vendor/argon2.umd.min.js',
 ];
 
 // `reload` se saltea la caché HTTP: así no se mezclan archivos de dos versiones.

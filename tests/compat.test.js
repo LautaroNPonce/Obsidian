@@ -20,13 +20,15 @@ async function conDatosPublicados(storage) {
   return vieja;
 }
 
-test('los datos de la versión publicada abren y migran', async () => {
+test('los datos de la primera versión publicada abren y pasan al formato nuevo', async () => {
   const storage = new FakeStorage();
   await conDatosPublicados(storage);
   const nueva = await cargarApp({ storage });
   await nueva.desbloquear(CLAVE);
+  await nueva.fijarClave(CLAVE);
   assert.equal(nueva.run('entries[0].site'), 'DeAntes');
-  assert.equal(storage.getItem('vlt_i6'), '600000');
+  assert.ok(storage.getItem('vlt_e7'));
+  assert.equal(storage.getItem('vlt_s6'), null);
   nueva.run('lockVault()');
   await nueva.desbloquear(CLAVE);
   assert.equal(nueva.run('entries[0].site'), 'DeAntes');
@@ -42,5 +44,5 @@ test('un backup de la versión publicada se importa', async () => {
 });
 
 test('la caché del service worker cambió', () => {
-  assert.ok(leer('sw.js').includes("'obsidian-v5'"));
+  assert.ok(leer('sw.js').includes("'obsidian-v6'"));
 });

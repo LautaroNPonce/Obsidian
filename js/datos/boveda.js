@@ -1,6 +1,6 @@
 // La bóveda guardada: leerla y cambiarla sin pisar lo que escribió otra pestaña.
 import { adec, aenc } from '../cifrado/cifrado.js';
-import { K } from './almacen.js';
+import { K, formato, idLlave } from './almacen.js';
 import { avisos } from './avisos.js';
 import { estado, getE } from '../estado.js';
 
@@ -15,7 +15,7 @@ export function cambiarBoveda(op) {
   return enSerie(async () => {
     while (estado.ck) {
       const k = estado.ck, guardada = localStorage.getItem(K.V);
-      if (localStorage.getItem(K.SALT) !== estado.vistoSal) break;
+      if (idLlave() !== estado.vistoLlave) break;
       let datos;
       try { datos = normalizar(guardada ? await adec(k, guardada) : {}); } catch { break; }
       if (op(datos) === false) return false;
@@ -35,15 +35,25 @@ export function cambiarBoveda(op) {
     return false;
   });
 }
-// Canary: permite verificar la contraseña aunque la bóveda esté vacía o borrada.
-export async function saveCanary() { if (!estado.ck) return; localStorage.setItem(K.CHK, await aenc(estado.ck, 'obsidian-ok')); }
 export async function loadVaults() {
-  const e = localStorage.getItem(K.V), sal = localStorage.getItem(K.SALT);
+  const e = localStorage.getItem(K.V), llave = idLlave();
   let datos = {};
   // Si no se puede leer, se avisa: seguir con una bóveda vacía la pisaría al guardar.
   if (e && estado.ck) { try { datos = await adec(estado.ck, e); } catch { throw new Error('boveda-ilegible'); } }
-  estado.vaults = normalizar(datos); estado.vistoV = e; estado.vistoSal = sal;
+  estado.vaults = normalizar(datos); estado.vistoV = e; estado.vistoLlave = llave;
+}
+// Todo lo cifrado con una llave, para pasarlo a otra.
+export async function leerTodo(llave) {
+  const v = localStorage.getItem(K.V), r = localStorage.getItem(K.LOG), b = localStorage.getItem(K.DRAFT);
+  let vaults = {}, registro = [], borrador = null;
+  if (v) { try { vaults = await adec(llave, v); } catch { throw new Error('boveda-ilegible'); } }
+  if (r) {
+    try { registro = await adec(llave, r); }
+    catch { try { const plano = JSON.parse(r); if (Array.isArray(plano)) registro = plano; } catch { } }
+  }
+  if (b) { try { borrador = await adec(llave, b); } catch { } }
+  return { vaults: normalizar(vaults), registro, borrador };
 }
 // Una sal sola, sin bóveda ni canario, es una instalación que quedó a medias.
-export function hayBoveda() { return !!(localStorage.getItem(K.V) || localStorage.getItem(K.CHK)); }
+export function hayBoveda() { return formato() !== 'ninguno'; }
 export const buscarEntrada = (d, id) => Object.values(d).find(v => v.entries.some(e => e.id === id));

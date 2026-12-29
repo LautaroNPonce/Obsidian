@@ -17,30 +17,20 @@ async function bovedaVieja() {
   return { vieja, storage };
 }
 
-test('dos pestañas que desbloquean a la vez no dejan la bóveda ilegible', async () => {
+test('dos pestañas que pasan de formato a la vez: la segunda no pisa a la primera', async () => {
   const { storage } = await bovedaVieja();
   storage.setItem('vlt_i6', '600000');
-  const antes = storage.copia();
-  // La pestaña A migra; se guarda cómo queda y se vuelve al estado anterior.
-  await (await cargarApp({ storage })).desbloquear(CLAVE);
-  const migrado = storage.copia();
-  storage.m = new Map(antes);
-
-  // B lee la bóveda vieja y, antes de escribir nada, A termina de migrar.
+  const a = await cargarApp({ storage });
+  await a.desbloquear(CLAVE);
   const b = await cargarApp({ storage });
-  const leer = storage.getItem.bind(storage);
-  let lecturas = 0;
-  storage.getItem = k => {
-    const v = leer(k);
-    if (k === 'vlt_v6' && ++lecturas === 2) storage.m = new Map(migrado);
-    return v;
-  };
   await b.desbloquear(CLAVE);
-  storage.getItem = leer;
-
+  await a.fijarClave(CLAVE);
+  const despues = storage.copia();
+  await b.fijarClave('Otra-Clave-99-Sol');
+  for (const k of ['vlt_v6', 'vlt_e7', 'vlt_q7']) assert.equal(storage.getItem(k), despues.get(k), k);
+  assert.match(b.el('toast-msg').textContent, /otra ventana/);
   const c = await cargarApp({ storage });
   await c.desbloquear(CLAVE);
-  assert.equal(c.run('ck !== null'), true);
   assert.equal(c.run('entries[0]?.site'), 'DeAntes');
 });
 
@@ -53,30 +43,19 @@ test('un backup con la bóveda en el formato anterior se puede importar', async 
   await nueva.importar(backup, CLAVE);
   assert.equal(nueva.run('entries[0]?.site'), 'DeAntes');
   nueva.run('lockVault()');
-  await nueva.desbloquear(CLAVE);
+  await nueva.desbloquear('Otra-Clave-99-Sol'); // importar no cambia tu clave
   assert.equal(nueva.run('entries[0]?.site'), 'DeAntes');
 });
 
-test('si otra pestaña migra justo al desbloquear, la clave correcta sigue abriendo', async () => {
-  const { storage } = await bovedaVieja();
-  const antes = storage.copia();
-  await (await cargarApp({ storage })).desbloquear(CLAVE);
-  const migrado = storage.copia();
-  storage.m = new Map(antes);
-
-  // B anota las iteraciones viejas y, antes de comprobar, A termina de migrar.
-  const b = await cargarApp({ storage });
-  const leer = storage.getItem.bind(storage);
-  let migro = false;
-  storage.getItem = k => {
-    const v = leer(k);
-    if (k === 'vlt_i6' && !migro) { migro = true; storage.m = new Map(migrado); }
-    return v;
-  };
-  await b.desbloquear(CLAVE);
-  storage.getItem = leer;
-
-  assert.equal(b.el('lock-err').textContent, '');
-  assert.equal(b.run('entries[0]?.site'), 'DeAntes');
-  assert.equal(storage.getItem('vlt_f6'), null);
+test('una pestaña que todavía ve la bóveda anterior no la vuelve a escribir', async () => {
+  const { vieja, storage } = await bovedaVieja();
+  const app = await cargarApp({ storage });
+  await app.desbloquear(CLAVE);
+  await vieja.agregar({ site: 'Mientras', pass: 'abc123XYZ!' });
+  await app.fijarClave(CLAVE);
+  // Lo agregado a mitad del paso no se pierde: se avisa y se empieza de nuevo.
+  assert.equal(app.run('ck === null'), true);
+  await app.desbloquear(CLAVE);
+  await app.fijarClave(CLAVE);
+  assert.equal(app.run('entries.map(e => e.site).join(",")'), 'DeAntes,Mientras');
 });

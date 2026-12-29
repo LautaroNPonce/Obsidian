@@ -1,6 +1,6 @@
 // Registro de actividad, cifrado igual que la bóveda.
 import { adec, aenc } from '../cifrado/cifrado.js';
-import { K } from './almacen.js';
+import { K, idLlave } from './almacen.js';
 import { avisos } from './avisos.js';
 import { estado } from '../estado.js';
 
@@ -11,7 +11,7 @@ export async function saveLogEnc(key) {
   const k = key || estado.ck; if (!k) return;
   try {
     const cifrado = await aenc(k, estado.logCache.slice(-300));
-    if ((estado.ck && estado.ck !== k) || localStorage.getItem(K.SALT) !== estado.vistoSal) return;
+    if ((estado.ck && estado.ck !== k) || idLlave() !== estado.vistoLlave) return;
     localStorage.setItem(K.LOG, cifrado);
   } catch { }
 }

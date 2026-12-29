@@ -54,7 +54,7 @@ test('una pestaña vieja no puede volver a cambiar la clave', async () => {
   const antes = storage.copia();
   await a.cambiarClave('Tercera-Clave-7-Mar');
   assert.equal(storage.getItem('vlt_v6'), antes.get('vlt_v6'));
-  assert.equal(storage.getItem('vlt_s6'), antes.get('vlt_s6'));
+  assert.equal(storage.getItem('vlt_e7'), antes.get('vlt_e7'));
 });
 
 test('con la misma clave, una pestaña no borra lo que agregó la otra', async () => {

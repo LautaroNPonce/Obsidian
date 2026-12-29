@@ -60,3 +60,7 @@ body {
 .screen.active {
   display: flex;
 }
+/* Algunas cajas usan display:flex, que taparía el atributo hidden. */
+[hidden] {
+  display: none !important;
+}

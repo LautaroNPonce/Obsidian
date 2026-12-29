@@ -11,7 +11,7 @@
   <title>OBSIDIAN</title>
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'none';
-    script-src 'self';
+    script-src 'self' 'wasm-unsafe-eval';
     style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com;
     font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com;
     img-src 'self' data:;
@@ -40,7 +40,7 @@
   <link rel="apple-touch-icon" href="icons/icon.svg">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="description" content="Gestor de contraseñas seguro con cifrado AES-256-GCM y PBKDF2. 100% local, sin servidores.">
+  <meta name="description" content="Gestor de contraseñas seguro con cifrado AES-256-GCM y Argon2id. 100% local, sin servidores.">
 </head>
 
 <body>
@@ -48,10 +48,10 @@
   <div id="s-setup" class="screen">
     <div class="auth-wrap">
       <div class="auth-logo"><i class="bi bi-shield-lock-fill"></i></div>
-      <div class="auth-badge" id="sm-badge">OBSIDIAN · Configuración · Paso 1 de 2</div>
+      <div class="auth-badge" id="sm-badge">OBSIDIAN · Configuración · Paso 1 de 3</div>
       <div class="auth-title" id="sm-title">Crear contraseña maestra</div>
-      <div class="auth-sub" id="sm-sub">Tu contraseña maestra cifra tu bóveda con AES-256-GCM y PBKDF2. Mínimo 8
-        caracteres. Nunca se almacena.</div>
+      <div class="auth-sub" id="sm-sub">Con ella se cifra tu bóveda y no se guarda en ningún lado. Usá 14 caracteres o
+        más, o 4 palabras (mejor 5 o 6).</div>
       <div class="master-wrap">
         <div class="irow">
           <input class="minp" id="sm-inp" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra..." data-input="fortaleza-maestra" data-enter="paso-1">
@@ -64,6 +64,10 @@
           </div>
         </div>
         <button class="abtn" data-accion="paso-1"><i class="bi bi-arrow-right-circle"></i> Continuar</button>
+        <button class="abtn sec" id="sm-restaurar" data-accion="ir-restaurar"><i class="bi bi-upload"></i> Tengo un
+          backup</button>
+        <button class="abtn sec" id="sm-cancelar" data-accion="cancelar-flujo" hidden><i class="bi bi-x-lg"></i>
+          Cancelar</button>
       </div>
       <div class="auth-err" id="sm-err"></div>
     </div>
@@ -72,7 +76,7 @@
   <div id="s-confirm" class="screen">
     <div class="auth-wrap">
       <div class="auth-logo"><i class="bi bi-shield-check"></i></div>
-      <div class="auth-badge" id="sc-badge">OBSIDIAN · Configuración · Paso 2 de 2</div>
+      <div class="auth-badge" id="sc-badge">Paso 2 de 3</div>
       <div class="auth-title" id="sc-title">Confirmá tu contraseña</div>
       <div class="auth-sub" id="sc-sub">Ingresala de nuevo para asegurarte de que la recordás.</div>
       <div class="master-wrap">
@@ -81,12 +85,72 @@
             data-enter="paso-2">
           <button class="vbtn" data-accion="ver" data-para="sc-inp"><i class="bi bi-eye"></i></button>
         </div>
-        <button class="abtn" data-accion="paso-2"><i class="bi bi-arrow-right-circle"></i> Confirmar y abrir
-          vault</button>
+        <button class="abtn" data-accion="paso-2"><i class="bi bi-arrow-right-circle"></i> Continuar</button>
         <button class="abtn sec" data-accion="volver-paso-1"><i class="bi bi-arrow-left"></i>
           Volver</button>
       </div>
       <div class="auth-err" id="sc-err"></div>
+    </div>
+  </div>
+
+  <div id="s-codigos" class="screen">
+    <div class="auth-wrap">
+      <div class="auth-logo"><i class="bi bi-journal-bookmark-fill"></i></div>
+      <div class="auth-badge">Paso 3 de 3</div>
+      <div class="master-wrap" id="cod-ver">
+        <div class="auth-title">Anotá tus dos códigos</div>
+        <div class="auth-sub">En papel, sin fotos ni capturas, y guardados lejos del celular.</div>
+        <div class="codigo"><span>Código de dispositivo: para un celular nuevo</span><code id="cod-equipo"></code></div>
+        <div class="codigo"><span>Código de recuperación: si olvidás tu clave maestra</span><code id="cod-rec"></code></div>
+        <button class="abtn" data-accion="codigos-anotados"><i class="bi bi-arrow-right-circle"></i> Ya los anoté</button>
+        <button class="abtn sec" data-accion="cancelar-flujo"><i class="bi bi-x-lg"></i> Cancelar</button>
+      </div>
+      <div class="master-wrap" id="cod-comprobar" hidden>
+        <div class="auth-title">Comprobemos el papel</div>
+        <div class="auth-sub">Mirando lo que anotaste, escribí los últimos 4 caracteres de cada código.</div>
+        <input class="minp" id="cod-chk-equipo" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" maxlength="6" placeholder="Fin del código de dispositivo" data-enter="comprobar-codigos">
+        <input class="minp" id="cod-chk-rec" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" maxlength="6" placeholder="Fin del código de recuperación" data-enter="comprobar-codigos">
+        <button class="abtn" data-accion="comprobar-codigos"><i class="bi bi-shield-check"></i> Comprobar y guardar</button>
+        <button class="abtn sec" data-accion="ver-codigos"><i class="bi bi-eye"></i> Ver los códigos otra vez</button>
+      </div>
+      <div class="auth-err" id="cod-err"></div>
+    </div>
+  </div>
+
+  <div id="s-recuperar" class="screen">
+    <div class="auth-wrap">
+      <div class="auth-logo"><i class="bi bi-key-fill"></i></div>
+      <div class="auth-title">Recuperar el acceso</div>
+      <div class="auth-sub">Escribí tu código de recuperación, el del papel. Vas a crear una clave maestra nueva.</div>
+      <div class="master-wrap">
+        <input class="minp" id="rec-inp" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" placeholder="Código de recuperación" data-enter="recuperar">
+        <button class="abtn" data-accion="recuperar"><i class="bi bi-arrow-right-circle"></i> Continuar</button>
+        <button class="abtn sec" data-accion="cancelar-flujo"><i class="bi bi-arrow-left"></i> Volver</button>
+      </div>
+      <div class="auth-err" id="rec-err"></div>
+    </div>
+  </div>
+
+  <div id="s-restaurar" class="screen">
+    <div class="auth-wrap">
+      <div class="auth-logo"><i class="bi bi-upload"></i></div>
+      <div class="auth-title">Restaurar un backup</div>
+      <div class="auth-sub">Elegí tu archivo .vault y escribí la clave maestra que tenías al crearlo.</div>
+      <div class="master-wrap">
+        <label class="abtn sec"><i class="bi bi-file-earmark-lock"></i> Elegir archivo<input type="file"
+            accept=".vault" style="display:none" data-change="elegir-backup"></label>
+        <div class="auth-badge" id="res-nombre"></div>
+        <div class="irow">
+          <input class="minp" id="res-clave" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra..." data-enter="restaurar">
+          <button class="vbtn" data-accion="ver" data-para="res-clave"><i class="bi bi-eye"></i></button>
+        </div>
+        <div id="res-equipo-wrap" class="irow">
+          <input class="minp" id="res-equipo" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" placeholder="Código de dispositivo" data-enter="restaurar">
+        </div>
+        <button class="abtn" data-accion="restaurar"><i class="bi bi-arrow-right-circle"></i> Restaurar</button>
+        <button class="abtn sec" data-accion="cancelar-flujo"><i class="bi bi-arrow-left"></i> Volver</button>
+      </div>
+      <div class="auth-err" id="res-err"></div>
     </div>
   </div>
 
@@ -101,7 +165,11 @@
             data-enter="desbloquear">
           <button class="vbtn" data-accion="ver" data-para="lock-inp"><i class="bi bi-eye"></i></button>
         </div>
+        <div id="lock-equipo-wrap" class="irow" hidden>
+          <input class="minp" id="lock-equipo" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" placeholder="Código de dispositivo" data-enter="desbloquear">
+        </div>
         <button class="abtn" data-accion="desbloquear"><i class="bi bi-unlock-fill"></i> Desbloquear vault</button>
+        <button class="abtn sec" id="lock-olvide" data-accion="olvide" hidden>Olvidé mi clave maestra</button>
       </div>
       <div class="auth-err" id="lock-err"></div>
       <button id="install-btn" data-accion="instalar"
@@ -140,7 +208,7 @@
     <div class="panel-wrap">
 
       <div class="panel active" id="tab-vault">
-        <div class="cbadge"><i class="bi bi-shield-lock"></i> AES-256-GCM · PBKDF2 · 600.000 iteraciones</div>
+        <div class="cbadge"><i class="bi bi-shield-lock"></i> AES-256-GCM · Argon2id</div>
         <div class="vsw">
           <i class="bi bi-collection"></i>
           <select id="vsw-dd" data-change="elegir-boveda"></select>
@@ -279,9 +347,16 @@
         <div class="sblk">
           <div class="sr">
             <div class="sr-info">
-              <p>Cambiar contraseña maestra</p><span>Re-cifra todos los vaults</span>
+              <p>Cambiar contraseña maestra</p><span>Tus códigos en papel no cambian</span>
             </div>
             <button class="btn sec" data-accion="cambiar-maestra"><i class="bi bi-key"></i> Cambiar</button>
+          </div>
+          <div class="sr">
+            <div class="sr-info">
+              <p>Códigos en papel</p><span>Si perdiste el papel o alguien lo vio</span>
+            </div>
+            <button class="btn sec" data-accion="codigos-nuevos"><i class="bi bi-journal-bookmark"></i> Generar
+              nuevos</button>
           </div>
           <div class="sr">
             <div class="sr-info">

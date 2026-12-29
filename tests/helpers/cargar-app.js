@@ -24,10 +24,11 @@ class FakeStorage {
 }
 
 function elemento() {
+  const clases = new Set();
   return {
     value: '', textContent: '', innerHTML: '', type: 'password', selectedIndex: 0, hidden: false,
     style: {}, dataset: {}, files: [],
-    classList: { add() { }, remove() { }, toggle() { }, contains: () => false },
+    classList: { add: c => clases.add(c), remove: c => clases.delete(c), toggle() { }, contains: c => clases.has(c) },
     appendChild() { }, addEventListener() { }, focus() { }, click() { },
   };
 }
@@ -77,13 +78,15 @@ async function cargarApp({ html, storage = new FakeStorage(), todoVisible = true
     importKey: (...a) => webcrypto.subtle.importKey(...a),
     encrypt: (...a) => webcrypto.subtle.encrypt(...a),
     decrypt: (...a) => webcrypto.subtle.decrypt(...a),
+    digest: (...a) => webcrypto.subtle.digest(...a),
     async deriveKey(...a) { const k = await webcrypto.subtle.deriveKey(...a); ganchos.despuesDeDerivar?.(); return k; },
   };
   const ctx = vm.createContext({
     document: {
       hidden: false,
       getElementById: el,
-      querySelectorAll: sel => (sel === '.tab' ? pestanas : []),
+      querySelectorAll: sel => (sel === '.tab' ? pestanas
+        : sel === '.screen' ? [...elementos].filter(([id]) => id.startsWith('s-')).map(([, e]) => e) : []),
       createElement: elemento,
       addEventListener(tipo, fn) { (escuchas[tipo] ||= []).push(fn); },
       removeEventListener() { },
@@ -129,19 +132,54 @@ async function cargarApp({ html, storage = new FakeStorage(), todoVisible = true
       const objetivo = { dataset };
       for (const fn of escuchas[tipo] || []) fn({ ...extra, target: { closest: sel => (dataset[sel.slice(6, -1)] ? objetivo : null) } });
     },
+    // Qué pantalla está a la vista.
+    pantalla: () => [...elementos].filter(([id, e]) => id.startsWith('s-') && e.classList.contains('active')).map(([id]) => id).join(','),
     async crearBoveda(clave) {
-      run(`masterTemp = ${lit(clave)}`);
-      await run('doSetupComplete()');
+      if (!modulo) {
+        run(`masterTemp = ${lit(clave)}`);
+        await run('doSetupComplete()');
+        await asentar();
+        return null;
+      }
+      run('pendiente = null');
+      return this.fijarClave(clave);
+    },
+    // Paso 1, paso 2 y los códigos: crear, pasar o recuperar una bóveda.
+    async fijarClave(clave) {
+      el('sm-inp').value = clave;
+      run('smNext()');
+      el('sc-inp').value = clave;
+      await run('scNext()');
       await asentar();
+      return this.anotarCodigos();
+    },
+    async anotarCodigos() {
+      const c = run('pendiente && pendiente.codigos');
+      if (!c) return null;
+      el('cod-chk-equipo').value = c.equipo.texto.slice(-4);
+      el('cod-chk-rec').value = c.recuperacion.texto.slice(-4);
+      await run('comprobarCodigos()');
+      await asentar();
+      return { equipo: c.equipo.texto, recuperacion: c.recuperacion.texto };
     },
     async desbloquear(clave) {
       el('lock-inp').value = clave;
       await run('unlockMaster()');
       await asentar();
     },
-    async cambiarClave(nueva) {
-      run(`setupMode = 'change-master'; masterTemp = ${lit(nueva)}`);
-      await run('doCambiarMaster()');
+    async cambiarClave(nueva, actual = 'Caballo-Verde-42-Luna') {
+      if (!modulo) {
+        run(`setupMode = 'change-master'; masterTemp = ${lit(nueva)}`);
+        await run('doCambiarMaster()');
+      } else {
+        el('m-oldmp').value = actual;
+        await run('verifyOldMaster()');
+        if (run('pendiente && pendiente.modo') !== 'cambiar') return;
+        el('sm-inp').value = nueva;
+        run('smNext()');
+        el('sc-inp').value = nueva;
+        await run('scNext()');
+      }
       await asentar();
     },
     async agregar({ site, pass }) {
@@ -150,10 +188,11 @@ async function cargarApp({ html, storage = new FakeStorage(), todoVisible = true
       await run('saveEntry()');
       await asentar();
     },
-    async importar(texto, clave) {
+    async importar(texto, clave, equipo) {
       ctx.__entrada = { files: [{ contenido: texto }], value: '' };
       run('importBackup(__entrada)');
       el('m-impmp').value = clave;
+      el('m-impeq').value = equipo ?? storage.getItem('vlt_q7') ?? '';
       await run('doImportar()');
       await asentar();
     },

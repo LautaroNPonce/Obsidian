@@ -1,18 +1,24 @@
 // Exportar e importar el archivo .vault.
-import { ITER_LEGACY, adec, aenc, deriveKey, fb64 } from '../cifrado/cifrado.js';
-import { K, escribirTodoONada, getIter } from '../datos/almacen.js';
-import { enSerie, loadVaults } from '../datos/boveda.js';
+import { leerCodigo } from '../cifrado/codigos.js';
+import { adec, aenc } from '../cifrado/cifrado.js';
+import { abrirConClave, llaveDeBoveda } from '../cifrado/sobre.js';
+import { K, escribirTodoONada, idLlave, leerSobre } from '../datos/almacen.js';
+import { leerArchivo } from '../datos/archivo-backup.js';
+import { enSerie, loadVaults, normalizar } from '../datos/boveda.js';
 import { addLog } from '../datos/registro.js';
 import { estado, getE } from '../estado.js';
 import { renderAlerts } from './alertas.js';
 import { buildVSW } from './bovedas.js';
 import { buildFilters, renderList, updateStats } from './lista.js';
+import { abrirAnterior, codigoGuardado } from '../sesion/claves.js';
 import { closeModal, openModal } from '../ui/modal.js';
+import { ceder } from '../ui/pantalla.js';
 import { showToast } from '../ui/toast.js';
 
 export async function exportBackup() {
-  if (!estado.ck) return;
-  const backup = JSON.stringify({ v: 7, vaults: localStorage.getItem(K.V), salt: localStorage.getItem(K.SALT), iter: getIter(), exported: new Date().toISOString() });
+  const llaves = leerSobre(); if (!estado.ck || !llaves) return;
+  // El sobre va adentro: en otro celular se abre con la clave y el código del papel.
+  const backup = JSON.stringify({ v: 8, llaves, vaults: localStorage.getItem(K.V), exported: new Date().toISOString() });
   const blob = new Blob([backup], { type: 'application/octet-stream' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `vault_backup_${new Date().toISOString().slice(0, 10)}.vault`; a.click(); URL.revokeObjectURL(a.href);
@@ -22,49 +28,53 @@ export function importBackup(input) {
   const file = input.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result);
-      // Validación estricta: antes el JSON del archivo se incrustaba dentro de un
-      // atributo onclick="..." — un .vault malicioso ejecutaba JS con solo abrirlo.
-      const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
-      const ok = data && typeof data.vaults === 'string' && typeof data.salt === 'string'
-        && B64.test(data.vaults) && B64.test(data.salt)
-        && data.salt.length <= 64 && data.vaults.length <= 20 * 1024 * 1024;
-      if (!ok) { showToast('Archivo inválido o dañado', '#ef4444'); return; }
-      estado.pendingImport = { vaults: data.vaults, salt: data.salt, iter: Number.isFinite(data.iter) ? data.iter : null };
-      openModal('Importar backup', 'Ingresá la contraseña del backup para restaurar. <strong>Esto reemplaza tu bóveda actual.</strong>',
-        `<div class="irow" style="margin-top:4px"><input class="minp" id="m-impmp" type="password" autocomplete="off" spellcheck="false" placeholder="Contraseña del backup..."><button class="vbtn" data-accion="ver" data-para="m-impmp"><i class="bi bi-eye"></i></button></div>`,
-        [{ lbl: 'Cancelar', cls: 'sec', fn: closeModal }, { lbl: '<i class="bi bi-upload"></i> Importar', cls: '', fn: doImportar }]
-      );
-    } catch { showToast('Error al leer el archivo', '#ef4444'); }
+    const archivo = leerArchivo(e.target.result);
+    if (!archivo) { showToast('Archivo inválido o dañado', '#ef4444'); return; }
+    estado.pendingImport = archivo;
+    const campoCodigo = archivo.formato === 'nuevo'
+      ? `<input class="minp" id="m-impeq" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="Código de dispositivo (vacío: el de este celular)" style="width:100%;margin-top:8px">` : '';
+    openModal('Importar backup', 'Ingresá la contraseña del backup. <strong>Reemplaza todas tus entradas</strong>; tu clave maestra y tus códigos no cambian.',
+      `<div class="irow" style="margin-top:4px"><input class="minp" id="m-impmp" type="password" autocomplete="off" spellcheck="false" placeholder="Contraseña del backup..."><button class="vbtn" data-accion="ver" data-para="m-impmp"><i class="bi bi-eye"></i></button></div>${campoCodigo}`,
+      [{ lbl: 'Cancelar', cls: 'sec', fn: closeModal }, { lbl: '<i class="bi bi-upload"></i> Importar', cls: '', fn: doImportar }]
+    );
   };
   reader.readAsText(file); input.value = '';
 }
-async function doImportar() {
-  const data = estado.pendingImport; if (!data) return;
-  const p = document.getElementById('m-impmp').value;
-  const anterior = estado.ck, turno = estado.turnoModal; if (!anterior) return;
-  const anotadas = data.iter && data.iter >= 100000 ? data.iter : ITER_LEGACY;
-  let k, iter;
-  // Un backup puede anotar el formato nuevo y traer la bóveda en el anterior.
-  for (const i of new Set([anotadas, ITER_LEGACY])) {
-    try {
-      const candidata = await deriveKey(p, fb64(data.salt), i); await adec(candidata, data.vaults);
-      k = candidata; iter = i; break;
-    } catch { }
+// La llave del archivo, o null con el aviso ya mostrado.
+async function llaveDelArchivo(archivo, clave) {
+  if (archivo.formato === 'anterior') {
+    const r = await abrirAnterior(clave, { v: archivo.vaults, salt: archivo.salt, iter: archivo.iter });
+    if (r?.llave) return r.llave;
+  } else {
+    const escrito = document.getElementById('m-impeq').value.trim();
+    const equipo = escrito ? await leerCodigo('equipo', escrito) : await codigoGuardado();
+    if (!equipo) { showToast('Revisá el código de dispositivo', '#ef4444'); return null; }
+    try { return await llaveDeBoveda(await abrirConClave(archivo.llaves, clave, equipo)); } catch { }
   }
-  if (!k) { showToast('Contraseña incorrecta para este backup', '#ef4444'); return; }
+  showToast('Contraseña o código incorrectos para este backup', '#ef4444');
+  return null;
+}
+async function doImportar() {
+  const archivo = estado.pendingImport; if (!archivo || estado.ocupado) return;
+  const clave = document.getElementById('m-impmp').value;
+  const anterior = estado.ck, turno = estado.turnoModal; if (!anterior) return;
+  estado.ocupado = true;
   try {
-    const [canario, registro] = await Promise.all([aenc(k, 'obsidian-ok'), aenc(k, [])]);
-    const escrito = await enSerie(() => {
-      if (estado.ck !== anterior || turno !== estado.turnoModal) return false;
-      escribirTodoONada({ [K.V]: data.vaults, [K.SALT]: data.salt, [K.ITER]: String(iter), [K.CHK]: canario, [K.LOG]: registro });
+    await ceder();
+    const llave = await llaveDelArchivo(archivo, clave); if (!llave) return;
+    const datos = normalizar(await adec(llave, archivo.vaults));
+    // Las entradas pasan a tu llave: tu clave y tus códigos siguen valiendo.
+    const escrito = await enSerie(async () => {
+      const vale = () => estado.ck === anterior && turno === estado.turnoModal && idLlave() === estado.vistoLlave;
+      if (!vale()) return false;
+      const cifrada = await aenc(anterior, datos);
+      if (!vale()) return false;
+      escribirTodoONada({ [K.V]: cifrada, [K.DRAFT]: null });
       return true;
     });
     if (!escrito) return;
-    localStorage.removeItem(K.DRAFT);
   } catch { showToast('No se pudo importar. Tu bóveda sigue como estaba.', '#ef4444'); return; }
-  estado.ck = k; estado.vistoV = data.vaults; estado.vistoSal = data.salt; estado.logCache = []; localStorage.removeItem(K.FAIL);
+  finally { estado.ocupado = false; }
   estado.pendingImport = null;
   estado.av = 'personal'; await loadVaults(); estado.av = Object.keys(estado.vaults)[0] || 'personal'; estado.entries = getE();
   buildVSW(); renderList(); updateStats(); buildFilters(); renderAlerts();

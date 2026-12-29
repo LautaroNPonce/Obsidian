@@ -6,6 +6,7 @@ const { execFileSync } = require('node:child_process');
 const { cargarApp, FakeStorage } = require('./helpers/cargar-app');
 
 const RAIZ = path.join(__dirname, '..');
+const ETAPA0 = execFileSync('git', ['show', 'a157e39:index.html'], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
 const PUBLICADA = execFileSync('git', ['show', '1e2c72f:index.html'], { cwd: RAIZ, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
 const VIEJA = 'Caballo-Verde-42-Luna';
 const NUEVA = 'Otra-Clave-99-Sol';
@@ -69,6 +70,7 @@ test('«Cancelar» frena una importación', async () => {
   app.run(`__entrada = { files: [{ contenido: ${JSON.stringify(otra.descargas[0])} }], value: '' }`);
   app.run('importBackup(__entrada)');
   app.el('m-impmp').value = NUEVA;
+  app.el('m-impeq').value = otra.storage.getItem('vlt_q7');
   const importacion = app.run('doImportar()');
   app.run('closeModal()');
   await importacion;
@@ -103,20 +105,6 @@ test('guardar una edición de una entrada ya borrada no pierde la contraseña', 
   assert.equal(app.run('entries[0]?.pass'), 'Nueva-Pass-1!');
 });
 
-test('una pestaña con la versión publicada no deja la bóveda ilegible', async () => {
-  const storage = new FakeStorage();
-  const publicada = await cargarApp({ html: PUBLICADA, storage });
-  await publicada.crearBoveda(VIEJA);
-  await publicada.agregar({ site: 'DeAntes', pass: 'abc123XYZ!' });
-  const nueva = await cargarApp({ storage });
-  await nueva.desbloquear(VIEJA);
-  await publicada.agregar({ site: 'PestanaVieja', pass: 'abc123XYZ!' });
-  const otraVez = await cargarApp({ storage });
-  await otraVez.desbloquear(VIEJA);
-  assert.equal(sitios(otraVez), 'DeAntes,PestanaVieja');
-  await reabrir(otraVez);
-  assert.equal(sitios(otraVez), 'DeAntes,PestanaVieja');
-});
 
 test('si no se puede guardar, lo dice y conserva lo escrito', async () => {
   const app = await conBoveda();
@@ -130,35 +118,43 @@ test('si no se puede guardar, lo dice y conserva lo escrito', async () => {
   assert.match(aviso(app), /No se pudo guardar/);
 });
 
-test('con el almacenamiento lleno igual se puede entrar', async () => {
+test('pasar de formato sin lugar no pierde nada, y sin lugar para preferencias se entra igual', async () => {
   const storage = new FakeStorage();
   const publicada = await cargarApp({ html: PUBLICADA, storage });
   await publicada.crearBoveda(VIEJA);
   await publicada.agregar({ site: 'DeAntes', pass: 'abc123XYZ!' });
-  for (const clave of ['vlt_k6', 'vlt_c6']) {
-    storage.fallarEnClave = clave;
-    const nueva = await cargarApp({ storage });
-    await nueva.desbloquear(VIEJA);
-    assert.equal(sitios(nueva), 'DeAntes', clave);
-    assert.equal(storage.getItem('vlt_f6'), null, clave);
-  }
+  const antes = storage.copia();
+  storage.fallarEnClave = 'vlt_e7';
+  const app = await cargarApp({ storage });
+  await app.desbloquear(VIEJA);
+  await app.fijarClave(VIEJA);
+  assert.match(app.el('cod-err').textContent, /No se pudo guardar/);
+  for (const k of ['vlt_v6', 'vlt_s6', 'vlt_k6', 'vlt_l6']) assert.equal(storage.getItem(k), antes.get(k) ?? null, k);
+  storage.fallarEnClave = 'vlt_c6';
+  const otra = await cargarApp({ storage });
+  await otra.desbloquear(VIEJA);
+  await otra.fijarClave(VIEJA);
+  assert.equal(sitios(otra), 'DeAntes');
 });
 
-test('un canario dañado no deja afuera a una bóveda sana', async () => {
-  const app = await conBoveda();
-  app.run('lockVault()');
-  await app.asentar();
-  app.storage.setItem('vlt_k6', 'AAAA' + app.storage.getItem('vlt_k6').slice(4));
+test('un canario dañado no deja afuera a una bóveda anterior sana', async () => {
+  const storage = new FakeStorage();
+  const publicada = await cargarApp({ html: ETAPA0, storage });
+  await publicada.crearBoveda(VIEJA);
+  await publicada.agregar({ site: 'DeAntes', pass: 'abc123XYZ!' });
+  storage.setItem('vlt_k6', 'AAAA' + storage.getItem('vlt_k6').slice(4));
+  const app = await cargarApp({ storage });
   await app.desbloquear(NUEVA);
-  assert.equal(app.run('ck === null'), true);
-  app.storage.removeItem('vlt_f6');
+  assert.equal(app.run('pendiente'), null);
+  storage.removeItem('vlt_f6');
   await app.desbloquear(VIEJA);
-  assert.equal(sitios(app), 'Ejemplo');
+  await app.fijarClave(VIEJA);
+  assert.equal(sitios(app), 'DeAntes');
 });
 
 test('una instalación interrumpida se puede rehacer', async () => {
   const storage = new FakeStorage();
-  storage.fallarEnClave = 'vlt_k6';
+  storage.fallarEnClave = 'vlt_e7';
   const app = await cargarApp({ storage });
   await app.crearBoveda(VIEJA);
   assert.equal(storage.getItem('vlt_s6'), null);
@@ -224,7 +220,7 @@ test('una contraseña equivocada no abre ni deja cambiar la clave', async () => 
   const app = await conBoveda();
   app.el('m-oldmp').value = NUEVA;
   await app.run('verifyOldMaster()');
-  assert.notEqual(app.run('setupMode'), 'change-master');
+  assert.equal(app.run('pendiente'), null);
   app.run('lockVault()');
   await app.asentar();
   assert.equal(app.run('Object.keys(vaults).length'), 0);
@@ -256,52 +252,19 @@ test('guardar la contraseña generada deja de recordarla', async () => {
   assert.equal(app.storage.getItem('vlt_d6'), null);
 });
 
-async function publicadaYNueva() {
-  const storage = new FakeStorage();
-  const publicada = await cargarApp({ html: PUBLICADA, storage });
-  await publicada.crearBoveda(VIEJA);
-  await publicada.agregar({ site: 'DeAntes', pass: 'abc123XYZ!' });
-  const nueva = await cargarApp({ storage });
-  await nueva.desbloquear(VIEJA);
-  return { publicada, storage };
-}
-async function abreCon(storage, clave) {
-  const app = await cargarApp({ storage });
-  await app.desbloquear(clave);
-  return app;
-}
-
-test('si la versión publicada cambia la clave después de migrar, la nueva abre con esa clave', async () => {
-  const { publicada, storage } = await publicadaYNueva();
-  await publicada.cambiarClave(NUEVA);
-  const app = await abreCon(storage, NUEVA);
-  assert.equal(sitios(app), 'DeAntes');
-  assert.equal(storage.getItem('vlt_i6'), '600000');
-  await reabrir(app, NUEVA);
-  assert.equal(sitios(app), 'DeAntes');
-});
-
-test('si la versión publicada importa un backup después de migrar, la nueva lo abre', async () => {
-  const { publicada, storage } = await publicadaYNueva();
-  const otra = await cargarApp({ html: PUBLICADA });
-  await otra.crearBoveda(NUEVA);
-  await otra.agregar({ site: 'DelBackup', pass: 'abc123XYZ!' });
-  await otra.run('exportBackup()');
-  // La versión publicada recibe el backup como argumento de doImportar.
-  publicada.el('m-impmp').value = NUEVA;
-  await publicada.run(`doImportar(${JSON.stringify(otra.descargas[0])})`);
-  await publicada.asentar();
-  const app = await abreCon(storage, NUEVA);
-  assert.equal(sitios(app), 'DelBackup');
-});
-
 // Protecciones que la segunda revisión pudo romper sin que fallara ninguna prueba.
 test('bloquear mientras se calcula la clave nueva no escribe nada', async () => {
   const app = await conBoveda();
   const antes = app.storage.copia();
-  app.ganchos.despuesDeDerivar = () => app.run('lockVault()');
-  await app.cambiarClave(NUEVA);
-  for (const k of ['vlt_v6', 'vlt_s6', 'vlt_k6']) assert.equal(app.storage.getItem(k), antes.get(k), k);
+  app.el('m-oldmp').value = VIEJA;
+  await app.run('verifyOldMaster()');
+  app.el('sm-inp').value = NUEVA; app.run('smNext()'); app.el('sc-inp').value = NUEVA;
+  let bloqueos = 0;
+  app.ganchos.despuesDeDerivar = () => { bloqueos++; app.run('lockVault()'); };
+  await app.run('scNext()');
+  await app.asentar();
+  assert.ok(bloqueos > 0);
+  for (const k of ['vlt_v6', 'vlt_e7', 'vlt_q7']) assert.equal(app.storage.getItem(k), antes.get(k), k);
 });
 
 test('borrar o vaciar pide la contraseña correcta', async () => {

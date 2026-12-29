@@ -1,15 +1,39 @@
-// Crear la contraseña maestra (pasos 1 y 2).
-import { ITER_ACTUAL, aenc, b64s, deriveKey } from '../cifrado/cifrado.js';
-import { K, escribirTodoONada, saveCfg } from '../datos/almacen.js';
-import { hayBoveda, normalizar } from '../datos/boveda.js';
-import { addLog } from '../datos/registro.js';
+// Elegir la clave maestra (pasos 1 y 2): para una bóveda nueva, para pasar una
+// anterior, para recuperar o restaurar, y para cambiar la clave.
+import { foto } from '../datos/almacen.js';
+import { hayBoveda } from '../datos/boveda.js';
 import { estado } from '../estado.js';
 import { doCambiarMaster } from './cambio-clave.js';
-import { openMain } from './principal.js';
-import { calcStr } from '../ui/fortaleza.js';
-import { showS } from '../ui/pantalla.js';
-import { showToast } from '../ui/toast.js';
+import { mostrarCodigos } from './codigos-papel.js';
+import { mostrarBloqueo } from './desbloqueo.js';
+import { calcStr, claveAceptable } from '../ui/fortaleza.js';
+import { showS, vaciarCamposDeAcceso } from '../ui/pantalla.js';
 
+const TEXTOS = {
+  nueva: ['OBSIDIAN · Configuración · Paso 1 de 3', 'Crear contraseña maestra',
+    'Con ella se cifra tu bóveda y no se guarda en ningún lado. Usá 14 caracteres o más, o 4 palabras (mejor 5 o 6).'],
+  anterior: ['Reforzar tu bóveda · Paso 1 de 3', 'Elegí tu clave maestra',
+    'Tu bóveda se abrió. Ahora se cifra de una forma más fuerte y vas a anotar dos códigos en papel. Podés repetir tu clave si tiene 14 caracteres o 4 palabras. Hasta el último paso no cambia nada.'],
+  restaurar: ['Restaurar backup · Paso 1 de 3', 'Elegí tu clave maestra',
+    'El backup se abrió. Elegí la clave de este celular; después vas a anotar dos códigos en papel.'],
+  recuperar: ['Recuperación · Paso 1 de 3', 'Nueva contraseña maestra',
+    'El código es correcto. Elegí una clave nueva; después vas a anotar códigos nuevos.'],
+  cambiar: ['Cambiar contraseña maestra · Paso 1 de 2', 'Nueva contraseña maestra',
+    'Usá 14 caracteres o más, o 4 palabras. Tus códigos en papel siguen siendo los mismos.'],
+};
+
+export function mostrarPaso1() {
+  const modo = estado.pendiente?.modo || 'nueva';
+  const [paso, titulo, detalle] = TEXTOS[modo];
+  document.getElementById('sm-badge').textContent = paso;
+  document.getElementById('sm-title').textContent = titulo;
+  document.getElementById('sm-sub').textContent = detalle;
+  document.getElementById('sm-inp').value = ''; document.getElementById('sm-err').textContent = '';
+  document.getElementById('sm-sw').style.display = 'none';
+  document.getElementById('sm-restaurar').hidden = modo !== 'nueva';
+  document.getElementById('sm-cancelar').hidden = modo === 'nueva';
+  showS('s-setup');
+}
 export function smStr() {
   const v = document.getElementById('sm-inp').value;
   const w = document.getElementById('sm-sw'); w.style.display = v ? 'block' : 'none'; if (!v) return;
@@ -19,38 +43,31 @@ export function smStr() {
 }
 export function smNext() {
   const p = document.getElementById('sm-inp').value;
-  if (p.length < 8) { document.getElementById('sm-err').textContent = 'Mínimo 8 caracteres.'; return; }
-  if (calcStr(p).score < 2) { document.getElementById('sm-err').textContent = 'Muy débil. Agregá números o símbolos.'; return; }
-  estado.masterTemp = p; document.getElementById('sm-err').textContent = '';
+  const falta = claveAceptable(p);
+  if (falta) { document.getElementById('sm-err').textContent = falta; return; }
+  estado.pendiente ||= { modo: 'nueva', foto: foto(), datos: { vaults: {}, registro: [], borrador: null } };
+  estado.pendiente.clave = p;
+  document.getElementById('sm-err').textContent = '';
   document.getElementById('sc-inp').value = ''; document.getElementById('sc-err').textContent = '';
+  document.getElementById('sc-badge').textContent = `Paso 2 de ${estado.pendiente.modo === 'cambiar' ? 2 : 3}`;
   showS('s-confirm');
 }
-export function scNext() {
-  const p = document.getElementById('sc-inp').value;
-  if (p !== estado.masterTemp) { document.getElementById('sc-err').textContent = 'Las contraseñas no coinciden.'; return; }
+export async function scNext() {
+  const p = estado.pendiente; if (!p) return;
+  if (document.getElementById('sc-inp').value !== p.clave) { document.getElementById('sc-err').textContent = 'Las contraseñas no coinciden.'; return; }
   document.getElementById('sc-err').textContent = '';
-  if (estado.setupMode === 'change-master') { doCambiarMaster(); return; }
-  doSetupComplete();
+  if (p.modo === 'cambiar') return doCambiarMaster();
+  await mostrarCodigos();
 }
-// «Volver» no toca setupMode: antes convertía un cambio de clave en una
+// «Volver» no toca lo pendiente: antes convertía un cambio de clave en una
 // instalación nueva, que reemplazaba la bóveda por una vacía.
 export function volverAlPaso1() { showS('s-setup'); }
-async function doSetupComplete() {
-  // Una instalación nunca pisa una bóveda que ya existe.
-  if (hayBoveda()) { if (!estado.ck) showS('s-lock'); return; }
-  const clave = estado.masterTemp; if (!clave) return;
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const k = await deriveKey(clave, salt, ITER_ACTUAL);
-  const nuevas = normalizar({});
-  const [boveda, canario] = await Promise.all([aenc(k, nuevas), aenc(k, 'obsidian-ok')]);
-  if (hayBoveda()) return; // un segundo toque llegó primero
-  try {
-    escribirTodoONada({ [K.SALT]: b64s(salt), [K.ITER]: String(ITER_ACTUAL), [K.V]: boveda, [K.CHK]: canario });
-  } catch { showToast('No se pudo crear la bóveda: el almacenamiento está lleno o bloqueado.', '#ef4444'); return; }
-  estado.ck = k; estado.vaults = nuevas; estado.vistoV = boveda; estado.vistoSal = b64s(salt); estado.logCache = [];
-  localStorage.removeItem(K.LOG); localStorage.removeItem(K.DRAFT);
-  estado.masterTemp = ''; document.getElementById('sm-inp').value = ''; document.getElementById('sc-inp').value = '';
-  saveCfg({ autoBloquearMin: 5, vaultKeys: ['personal'] });
-  addLog('Vault creado', 'Configuración inicial completada', 'bi-shield-check', '#10b981');
-  await openMain();
+// Abandonar no escribe nada: todo queda como estaba antes de empezar.
+export function cancelarFlujo() {
+  const modo = estado.pendiente?.modo;
+  estado.pendiente = null; estado.archivo = null;
+  vaciarCamposDeAcceso();
+  if (modo === 'cambiar' && estado.ck) return showS('s-main');
+  if (hayBoveda()) return mostrarBloqueo();
+  mostrarPaso1();
 }

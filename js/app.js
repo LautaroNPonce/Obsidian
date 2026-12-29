@@ -6,13 +6,14 @@ import { hayBoveda } from './datos/boveda.js';
 import { estado } from './estado.js';
 import { renderLog } from './pantallas/actividad.js';
 import { guardarBorrador } from './pantallas/borrador.js';
+import { mostrarBloqueo } from './pantallas/desbloqueo.js';
 import { generate } from './pantallas/generador.js';
+import { cancelarFlujo, mostrarPaso1 } from './pantallas/inicio.js';
 import { registrarServiceWorker } from './pwa/actualizacion.js';
 import { prepararInstalacion } from './pwa/instalar.js';
 import { limitarMin } from './sesion/autobloqueo.js';
 import { avisarCambioExterno, lockVault } from './sesion/bloqueo.js';
 import { closeModal } from './ui/modal.js';
-import { showS } from './ui/pantalla.js';
 import { showToast } from './ui/toast.js';
 
 function escuchar(tipo, atributo, tabla) {
@@ -34,13 +35,16 @@ function conectarEventos() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); guardarBorrador(); }
     else if (estado.ck && hiddenAt && Date.now() - hiddenAt > 60000) { lockVault(); showToast('Bloqueado por inactividad', '#f59e0b'); }
+    // Sin sesión abierta, lo que quedó a medias se descarta más tarde: anotar en
+    // papel apaga la pantalla y no debe perder el paso.
+    else if (estado.pendiente && hiddenAt && Date.now() - hiddenAt > 600000) cancelarFlujo();
   });
 }
 
 function iniciar() {
   const cfg = loadCfg();
   if (cfg.autoBloquearMin) { const m = limitarMin(cfg.autoBloquearMin); estado.alSecs = m * 60; const el = document.getElementById('al-min'); if (el) el.value = m; }
-  showS(hayBoveda() ? 's-lock' : 's-setup');
+  if (hayBoveda()) mostrarBloqueo(); else mostrarPaso1();
 }
 
 avisos.cambioExterno = avisarCambioExterno;

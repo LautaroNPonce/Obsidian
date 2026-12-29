@@ -1,6 +1,6 @@
 // Guardar cifrado lo que quedó a medio cargar.
 import { adec, aenc } from '../cifrado/cifrado.js';
-import { K } from '../datos/almacen.js';
+import { K, idLlave } from '../datos/almacen.js';
 import { estado } from '../estado.js';
 import { buildVSW, switchVault } from './bovedas.js';
 import { switchTab } from './principal.js';
@@ -17,7 +17,7 @@ export async function guardarBorrador() {
   const borrador = { editId: estado.editId, av: estado.av, f, gen: estado.genCopiada };
   try {
     const cifrado = await aenc(k, borrador);
-    if (localStorage.getItem(K.SALT) === estado.vistoSal) localStorage.setItem(K.DRAFT, cifrado);
+    if (idLlave() === estado.vistoLlave) localStorage.setItem(K.DRAFT, cifrado);
   } catch { }
 }
 export async function recuperarBorrador() {

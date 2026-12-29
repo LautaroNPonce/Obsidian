@@ -1,11 +1,12 @@
 // Cambiar la contraseña maestra.
-import { deriveKey, fb64 } from '../cifrado/cifrado.js';
-import { K, getIter } from '../datos/almacen.js';
+import { K, foto } from '../datos/almacen.js';
 import { addLog } from '../datos/registro.js';
 import { estado } from '../estado.js';
-import { reencriptarCon, verifyKey } from '../sesion/claves.js';
+import { mostrarPaso1 } from './inicio.js';
+import { avisarCambioExterno } from '../sesion/bloqueo.js';
+import { cambiarContrasena, llaveCruda } from '../sesion/claves.js';
 import { closeModal, openModal } from '../ui/modal.js';
-import { showS } from '../ui/pantalla.js';
+import { ceder, showS, vaciarCamposDeAcceso } from '../ui/pantalla.js';
 import { showToast } from '../ui/toast.js';
 
 // ══ CHANGE MASTER ══
@@ -18,32 +19,28 @@ export function startCambiarMaster() {
   ); setTimeout(() => document.getElementById('m-oldmp')?.focus(), 100);
 }
 async function verifyOldMaster() {
-  const p = document.getElementById('m-oldmp').value;
-  try {
-    const salt = fb64(localStorage.getItem(K.SALT));
-    const k = await deriveKey(p, salt, getIter());
-    await verifyKey(k);
-    closeModal(); doStartCambiarMaster();
-  } catch { showToast('Contraseña incorrecta', '#ef4444'); }
-}
-function doStartCambiarMaster() {
-  estado.setupMode = 'change-master';
-  document.getElementById('sm-badge').textContent = 'Cambiar contraseña maestra';
-  document.getElementById('sm-title').textContent = 'Nueva contraseña maestra';
-  document.getElementById('sm-sub').textContent = 'El vault completo se re-cifrará con la nueva contraseña.';
-  document.getElementById('sm-inp').value = ''; document.getElementById('sm-err').textContent = '';
-  document.getElementById('sm-sw').style.display = 'none';
-  showS('s-setup');
+  const antes = foto(), turno = estado.turnoModal;
+  const cruda = await llaveCruda(document.getElementById('m-oldmp').value);
+  if (!cruda) { showToast('Contraseña incorrecta', '#ef4444'); return; }
+  if (turno !== estado.turnoModal || !estado.ck) return;
+  closeModal();
+  estado.pendiente = { modo: 'cambiar', cruda, foto: antes };
+  mostrarPaso1();
 }
 export async function doCambiarMaster() {
+  const p = estado.pendiente; if (p?.modo !== 'cambiar' || estado.ocupado) return;
+  estado.ocupado = true;
   try {
-    // La clave nueva se borra recién si el cambio salió bien: así un segundo
-    // toque en el botón nunca re-cifra con una clave vacía.
-    if (!estado.masterTemp || !await reencriptarCon(estado.masterTemp)) return;
-    estado.masterTemp = ''; document.getElementById('sm-inp').value = ''; document.getElementById('sc-inp').value = '';
+    await ceder();
+    const hecho = await cambiarContrasena(p);
+    if (hecho === 'cambio') return avisarCambioExterno();
+    if (!hecho) return;
+    estado.pendiente = null;
+    vaciarCamposDeAcceso();
     localStorage.removeItem(K.FAIL);
-    showS('s-main'); estado.setupMode = 'new';
+    showS('s-main');
     showToast('Contraseña maestra actualizada');
-    addLog('Contraseña maestra cambiada', 'Vault re-cifrado con la nueva contraseña', 'bi-key', '#10b981');
+    addLog('Contraseña maestra cambiada', 'Tus códigos en papel no cambiaron', 'bi-key', '#10b981');
   } catch { showToast('No se pudo cambiar. Sigue valiendo la contraseña anterior.', '#ef4444'); }
+  finally { estado.ocupado = false; }
 }

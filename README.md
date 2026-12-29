@@ -7,7 +7,7 @@ Tus credenciales nunca salen de tu navegador, y la contraseña maestra vive solo
 
 ![Cifrado](https://img.shields.io/badge/cifrado-AES--256--GCM-6366f1?style=flat-square)
 ![Dependencias](https://img.shields.io/badge/dependencias-0-2ea043?style=flat-square)
-![PBKDF2](https://img.shields.io/badge/PBKDF2-600k_iteraciones-3b82f6?style=flat-square)
+![Argon2id](https://img.shields.io/badge/Argon2id-64_MiB-3b82f6?style=flat-square)
 ![PWA](https://img.shields.io/badge/PWA-offline-8b5cf6?style=flat-square)
 
 </div>
@@ -30,7 +30,7 @@ Tus credenciales nunca salen de tu navegador, y la contraseña maestra vive solo
 
 OBSIDIAN es un gestor de contraseñas que corre entero en el navegador. Guardás tus credenciales, generás contraseñas fuertes y las tenés siempre a mano —en el celular o en la compu— sin cuenta, sin registro y sin cuota mensual. Se instala como app (PWA) y, una vez cargada, funciona sin conexión.
 
-Lo que lo distingue: **todo se cifra localmente con AES-256-GCM y la contraseña maestra no se guarda en ningún lado.** No hay servidor que hackear porque no hay servidor. Es un modelo de conocimiento cero real: sin la maestra, los datos son ruido —ni siquiera vos podés recuperarlos si la perdés.
+Lo que lo distingue: **todo se cifra localmente con AES-256-GCM y la contraseña maestra no se guarda en ningún lado.** No hay servidor que hackear porque no hay servidor. Es un modelo de conocimiento cero real: sin la maestra, los datos son ruido —sin la maestra, solo tu código de recuperación puede abrirlos.
 
 ### Funciona
 
@@ -51,17 +51,17 @@ Lo que lo distingue: **todo se cifra localmente con AES-256-GCM y la contraseña
 
 **HTML5 + CSS3 + JavaScript vanilla + Web Crypto API. Cero frameworks, cero build, cero backend.**
 
-El código está separado en módulos de JavaScript por lo que hace cada uno. No hay `npm install`, no hay bundler, no hay paso de compilación: lo que está en el repositorio es lo que corre. La criptografía la hace el navegador con primitivas nativas, no una librería de terceros.
+El código está separado en módulos de JavaScript por lo que hace cada uno. No hay `npm install`, no hay bundler, no hay paso de compilación: lo que está en el repositorio es lo que corre. La criptografía la hace el navegador, salvo Argon2id.
 
 <details>
 <summary><b>Por qué</b> (clic para abrir)</summary>
 
 <br>
 
-- **Web Crypto API en vez de una librería de cripto** → AES-256-GCM y PBKDF2 los provee el navegador, auditados y acelerados por hardware. La regla de oro es *no inventes tu propio cifrado*; acá directamente no se implementa ninguno.
+- **Web Crypto API para casi todo** → AES-256-GCM, HKDF y SHA-256 los provee el navegador. La única pieza de terceros es Argon2id ([hash-wasm](https://github.com/Daninet/hash-wasm) 4.13.0, MIT), copiada en `vendor/`: el navegador no lo trae. No se implementa cifrado propio.
 - **Sin backend** → no hay base de datos que filtrar ni servidor que comprometer. La superficie de ataque del lado servidor es literalmente cero porque no existe.
 - **Sin frameworks ni build** → menos dependencias es menos cadena de suministro que vigilar. El código que leés es el código que corre.
-- **`localStorage` cifrado** → los datos persisten en el dispositivo; lo único que se guarda es blob cifrado + salt + un canary de verificación. Sin la maestra, todo eso es ruido.
+- **`localStorage` cifrado** → se guarda la bóveda cifrada, la llave envuelta y el código de dispositivo. Sin la clave maestra o el código de recuperación, la bóveda no se abre.
 
 **Lo honesto:** hoy los iconos (`bootstrap-icons`) y las fuentes (Google Fonts) se cargan desde CDN, así que la promesa "100% offline / sin servidores" todavía no es literal en la primera carga. El service worker cachea los assets propios, y self-hostear esas dependencias está en el [roadmap](#roadmap) (P-2) para cerrar el círculo.
 
@@ -81,13 +81,14 @@ js/
   app.js          Arranque
   acciones.js     Qué hace cada botón y campo
   estado.js       Lo que hay en memoria mientras está abierta
-  cifrado/        PBKDF2 y AES-256-GCM
+  cifrado/        Argon2id, AES-256-GCM, códigos en papel y sobre de la llave
   datos/          Bóveda guardada, preferencias y registro
   sesion/         Claves, bloqueo e inactividad
   pantallas/      Una por pantalla o pestaña
   ui/             Diálogo, avisos, portapapeles y medidor
   pwa/            Instalación y aviso de versión nueva
 icons/            Ícono
+vendor/           La librería de Argon2id, con su licencia
 landing/          Página de presentación (se publica aparte)
 tests/            Pruebas
 docs/             Diseño, planes y auditoría
@@ -99,7 +100,7 @@ docs/             Diseño, planes y auditoría
 
 ## Desarrollo
 
-**Requisitos:** un navegador moderno y un servidor estático local. Node solo para las pruebas; sin dependencias.
+**Requisitos:** un navegador moderno y un servidor estático local. Node solo para las pruebas; no hay nada que instalar.
 
 | Para | Hacé |
 |---|---|
@@ -125,33 +126,24 @@ Vercel publica solo lo que llega a `main`. No hay comando de build y las cabecer
 
 ## Datos / Configuración
 
-Todo vive en el `localStorage` del navegador, bajo el prefijo `vlt_`. No hay archivos de config: la app se autoconfigura en el primer arranque.
+Todo vive en el `localStorage` del navegador, bajo el prefijo `vlt_`. No hay archivos de configuración.
 
-> ### 🚨 Lo que NUNCA hay que tocar
-> **El salt (`vlt_s6`), el canary (`vlt_k6`) y las iteraciones (`vlt_i6`).** Son los que permiten derivar y verificar la clave. Si borrás o modificás cualquiera de estos a mano, la bóveda cifrada (`vlt_v6`) queda **irrecuperable**: no hay servidor de respaldo ni forma de regenerar la clave. Antes de tocar `localStorage`, exportá un backup `.vault`.
+> ⚠️ **No borres los datos del sitio sin un backup.** Ahí están la bóveda y la llave.
 
-<details>
-<summary><b>Claves de <code>localStorage</code></b> (detalle técnico)</summary>
+| Clave | Qué es |
+|---|---|
+| `vlt_v6` | Bóveda cifrada |
+| `vlt_e7` | Sobre: la llave de la bóveda envuelta con la clave maestra y con el código de recuperación |
+| `vlt_q7` | Código de dispositivo (sin cifrar: protege las copias, no un celular abierto) |
+| `vlt_c6`, `vlt_l6`, `vlt_d6`, `vlt_f6` | Preferencias, registro cifrado, borrador cifrado e intentos fallidos |
 
-<br>
+**Cómo se abre.** La bóveda se cifra con una llave al azar (AES-256-GCM). La clave maestra pasa por Argon2id (64 MiB, 3 pasadas), se combina con el código de dispositivo por HKDF y abre esa llave. El código de recuperación la abre por otro camino. Los dos códigos se anotan en papel al crear la bóveda.
 
-```js
-const K = {
-  V:    'vlt_v6',   // bóveda cifrada (blob AES-256-GCM en base64)
-  SALT: 'vlt_s6',   // salt de 128 bits para PBKDF2
-  CFG:  'vlt_c6',   // configuración (auto-bloqueo, preferencias)
-  LOG:  'vlt_l6',   // registro de actividad — cifrado
-  ITER: 'vlt_i6',   // iteraciones de PBKDF2 (600000 en instalaciones nuevas)
-  CHK:  'vlt_k6',   // canary cifrado para verificar la clave siempre
-  FAIL: 'vlt_f6'    // contador de intentos fallidos (backoff)
-};
-```
+**La clave maestra** tiene 14 caracteres o más, o 4 palabras.
 
-**Parámetros de cifrado:** AES-256-GCM · IV aleatorio de 96 bits por operación · salt de 128 bits · PBKDF2-HMAC-SHA256.
+**Bóvedas anteriores** (PBKDF2, `vlt_s6`): se abren con su clave y en el momento pasan al formato nuevo. Hasta comprobar los códigos no se cambia nada. Sus backups también se pueden restaurar e importar.
 
-**Versionado de iteraciones:** las instalaciones nuevas usan **600.000** (recomendación OWASP actual). Las viejas de **310.000** se detectan como *legacy*, desbloquean normal y se **migran solas** en el primer unlock exitoso, conservando el salt y re-cifrando todo. Por eso el número vive en `vlt_i6` en vez de estar hardcodeado.
-
-</details>
+**Backup `.vault`:** lleva la bóveda y el sobre. En otro celular se restaura con la clave maestra y el código de dispositivo.
 
 ---
 
@@ -178,7 +170,7 @@ Hacelo cada vez que toques un archivo de la app (`index.html`, `manifest.json`, 
 
 Antes de tocar cualquier cosa que renderice datos del usuario o maneje la clave, leé [`docs/AUDITORIA-SEGURIDAD.md`](docs/AUDITORIA-SEGURIDAD.md). Documenta 20 hallazgos ya corregidos y las trampas exactas de cada función.
 
-> La CSP solo permite ejecutar archivos de la app (`script-src 'self'`). Aun así, todo dato del usuario que vaya a `innerHTML` pasa **siempre** por `esc()`.
+> La CSP solo permite ejecutar archivos de la app (`script-src 'self' 'wasm-unsafe-eval'`; lo segundo es para WebAssembly y no habilita `eval`). Aun así, todo dato del usuario que vaya a `innerHTML` pasa **siempre** por `esc()`.
 
 </details>
 
@@ -190,8 +182,8 @@ Los pendientes salen de la auditoría y del [diseño](docs/superpowers/specs/202
 
 - [x] Separar el código en archivos y prohibir el código dentro del HTML.
 - [ ] **Servir iconos y fuentes desde la app**, para no depender de terceros.
-- [ ] **Argon2id** como reemplazo de PBKDF2.
-- [ ] Copia cifrada en la nube, códigos de recuperación y app para Android.
+- [x] **Argon2id** como reemplazo de PBKDF2, con códigos de dispositivo y de recuperación.
+- [ ] Copia cifrada en la nube y app para Android.
 
 ---
 

@@ -56,3 +56,27 @@ test('un backup con la bóveda en el formato anterior se puede importar', async 
   await nueva.desbloquear(CLAVE);
   assert.equal(nueva.run('entries[0]?.site'), 'DeAntes');
 });
+
+test('si otra pestaña migra justo al desbloquear, la clave correcta sigue abriendo', async () => {
+  const { storage } = await bovedaVieja();
+  const antes = storage.copia();
+  await (await cargarApp({ storage })).desbloquear(CLAVE);
+  const migrado = storage.copia();
+  storage.m = new Map(antes);
+
+  // B anota las iteraciones viejas y, antes de comprobar, A termina de migrar.
+  const b = await cargarApp({ storage });
+  const leer = storage.getItem.bind(storage);
+  let migro = false;
+  storage.getItem = k => {
+    const v = leer(k);
+    if (k === 'vlt_i6' && !migro) { migro = true; storage.m = new Map(migrado); }
+    return v;
+  };
+  await b.desbloquear(CLAVE);
+  storage.getItem = leer;
+
+  assert.equal(b.el('lock-err').textContent, '');
+  assert.equal(b.run('entries[0]?.site'), 'DeAntes');
+  assert.equal(storage.getItem('vlt_f6'), null);
+});

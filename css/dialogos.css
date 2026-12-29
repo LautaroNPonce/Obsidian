@@ -98,3 +98,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* Con el aviso visible queda lugar para llegar a los botones de la última tarjeta. */
+body:has(#aviso-version:not([hidden])) .panel-wrap {
+  padding-bottom: 72px;
+}

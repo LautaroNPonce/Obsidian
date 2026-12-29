@@ -20,8 +20,16 @@ export async function unlockMaster() {
     k = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), usedIter);
     await verifyKey(k);
   } catch {
-    k = await adoptarVersionAnterior(p);
-    usedIter = ITER_LEGACY;
+    k = null;
+    // Otra pestaña pudo migrar entre que se leyeron las iteraciones y ahora.
+    if (getIter() !== usedIter) {
+      usedIter = getIter();
+      try {
+        const nueva = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), usedIter);
+        await verifyKey(nueva); k = nueva;
+      } catch { }
+    }
+    if (!k) { k = await adoptarVersionAnterior(p); usedIter = ITER_LEGACY; }
   }
   if (!k) {
     const n = fs.n + 1;

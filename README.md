@@ -149,7 +149,7 @@ const K = {
 
 **Parámetros de cifrado:** AES-256-GCM · IV aleatorio de 96 bits por operación · salt de 128 bits · PBKDF2-HMAC-SHA256.
 
-**Versionado de iteraciones:** las instalaciones nuevas usan **600.000** (recomendación OWASP actual). Las viejas de **310.000** se detectan como *legacy*, desbloquean normal y se **migran solas** en el primer unlock exitoso, con salt nuevo y re-cifrado completo. Por eso el número vive en `vlt_i6` en vez de estar hardcodeado.
+**Versionado de iteraciones:** las instalaciones nuevas usan **600.000** (recomendación OWASP actual). Las viejas de **310.000** se detectan como *legacy*, desbloquean normal y se **migran solas** en el primer unlock exitoso, conservando el salt y re-cifrando todo. Por eso el número vive en `vlt_i6` en vez de estar hardcodeado.
 
 </details>
 
@@ -167,7 +167,7 @@ const K = {
 const CACHE = 'obsidian-vN'   # subí N
 ```
 
-Hacelo cada vez que toques `index.html`, `manifest.json` o `icon.svg`. Al activarse, el worker nuevo purga las cachés anteriores. Si no lo subís, los usuarios siguen viendo la versión vieja hasta que la caché expire.
+Hacelo cada vez que toques un archivo de la app (`index.html`, `manifest.json`, `css/`, `js/` o `icons/`). Al activarse, el worker nuevo purga las cachés anteriores. Si no lo subís, los usuarios siguen viendo la versión vieja hasta que la caché expire.
 
 </details>
 

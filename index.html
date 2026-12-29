@@ -1812,9 +1812,18 @@
     async function adoptarVersionAnterior(p) {
       try {
         const vieja = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), ITER_LEGACY);
-        await adec(vieja, localStorage.getItem(K.V));
+        const guardada = localStorage.getItem(K.V);
+        await adec(vieja, guardada);
+        const canario = await aenc(vieja, 'obsidian-ok');
+        // Otra pestaña pudo migrar mientras tanto: anotar el formato viejo encima de
+        // la bóveda nueva la dejaría ilegible. Se usa la clave de la nueva.
+        if (localStorage.getItem(K.V) !== guardada) {
+          const actual = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), getIter());
+          await verifyKey(actual);
+          return actual;
+        }
         try {
-          escribirTodoONada({ [K.ITER]: String(ITER_LEGACY), [K.CHK]: await aenc(vieja, 'obsidian-ok') });
+          escribirTodoONada({ [K.ITER]: String(ITER_LEGACY), [K.CHK]: canario });
         } catch { } // sin lugar para anotarlo, se vuelve a detectar la próxima vez
         return vieja;
       } catch { return null; }
@@ -2324,11 +2333,16 @@
       const data = pendingImport; if (!data) return;
       const p = document.getElementById('m-impmp').value;
       const anterior = ck, turno = turnoModal; if (!anterior) return;
-      const iter = data.iter && data.iter >= 100000 ? data.iter : ITER_LEGACY;
-      let k;
-      try {
-        k = await deriveKey(p, fb64(data.salt), iter); await adec(k, data.vaults);
-      } catch { showToast('Contraseña incorrecta para este backup', '#ef4444'); return; }
+      const anotadas = data.iter && data.iter >= 100000 ? data.iter : ITER_LEGACY;
+      let k, iter;
+      // Un backup puede anotar el formato nuevo y traer la bóveda en el anterior.
+      for (const i of new Set([anotadas, ITER_LEGACY])) {
+        try {
+          const candidata = await deriveKey(p, fb64(data.salt), i); await adec(candidata, data.vaults);
+          k = candidata; iter = i; break;
+        } catch { }
+      }
+      if (!k) { showToast('Contraseña incorrecta para este backup', '#ef4444'); return; }
       try {
         const [canario, registro] = await Promise.all([aenc(k, 'obsidian-ok'), aenc(k, [])]);
         const escrito = await enSerie(() => {

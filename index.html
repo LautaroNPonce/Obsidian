@@ -9,6 +9,21 @@
   <meta name="apple-mobile-web-app-title" content="OBSIDIAN">
   <meta name="theme-color" content="#09090f">
   <title>OBSIDIAN</title>
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'none';
+    script-src 'self' 'unsafe-inline';
+    style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com;
+    font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com;
+    img-src 'self' data:;
+    connect-src 'self';
+    manifest-src 'self';
+    worker-src 'self';
+    base-uri 'none';
+    form-action 'none';
+    object-src 'none';
+    frame-ancestors 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap"
@@ -1269,7 +1284,7 @@
         caracteres. Nunca se almacena.</div>
       <div class="master-wrap">
         <div class="irow">
-          <input class="minp" id="sm-inp" type="password" placeholder="Contraseña maestra..." oninput="smStr()"
+          <input class="minp" id="sm-inp" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra..." oninput="smStr()"
             onkeydown="if(event.key==='Enter')smNext()">
           <button class="vbtn" onclick="tv('sm-inp',this)"><i class="bi bi-eye"></i></button>
         </div>
@@ -1293,13 +1308,13 @@
       <div class="auth-sub" id="sc-sub">Ingresala de nuevo para asegurarte de que la recordás.</div>
       <div class="master-wrap">
         <div class="irow">
-          <input class="minp" id="sc-inp" type="password" placeholder="Repetí la contraseña..."
+          <input class="minp" id="sc-inp" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Repetí la contraseña..."
             onkeydown="if(event.key==='Enter')scNext()">
           <button class="vbtn" onclick="tv('sc-inp',this)"><i class="bi bi-eye"></i></button>
         </div>
         <button class="abtn" onclick="scNext()"><i class="bi bi-arrow-right-circle"></i> Confirmar y abrir
           vault</button>
-        <button class="abtn sec" onclick="setupMode='new';showS('s-setup')"><i class="bi bi-arrow-left"></i>
+        <button class="abtn sec" onclick="volverAlPaso1()"><i class="bi bi-arrow-left"></i>
           Volver</button>
       </div>
       <div class="auth-err" id="sc-err"></div>
@@ -1313,7 +1328,7 @@
       <div class="auth-sub">Ingresá tu contraseña maestra para descifrar y acceder</div>
       <div class="master-wrap">
         <div class="irow">
-          <input class="minp" id="lock-inp" type="password" placeholder="Contraseña maestra..."
+          <input class="minp" id="lock-inp" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra..."
             onkeydown="if(event.key==='Enter')unlockMaster()">
           <button class="vbtn" onclick="tv('lock-inp',this)"><i class="bi bi-eye"></i></button>
         </div>
@@ -1400,8 +1415,10 @@
           <div class="fg full">
             <span class="flbl">Contraseña</span>
             <div class="prow">
-              <input class="finp" id="f-pass" type="text" placeholder="Ingresá o generá..."
+              <input class="finp" id="f-pass" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Ingresá o generá..."
                 oninput="showStr(this.value,'f-sw','f-sf','f-st')">
+              <button class="btn sec" onclick="tv('f-pass',this)" style="flex-shrink:0" title="Ver/ocultar"><i
+                  class="bi bi-eye"></i></button>
               <button class="btn sec" onclick="fillFromGen()" style="flex-shrink:0" title="Ir al generador"><i
                   class="bi bi-lightning-charge"></i></button>
             </div>
@@ -1565,44 +1582,126 @@
   <div id="toast"><i class="bi bi-check-circle-fill"></i><span id="toast-msg"></span></div>
 
   <script>
-    const K = { V: 'vlt_v6', SALT: 'vlt_s6', CFG: 'vlt_c6', LOG: 'vlt_l6' };
+    const K = { V: 'vlt_v6', SALT: 'vlt_s6', CFG: 'vlt_c6', LOG: 'vlt_l6', ITER: 'vlt_i6', CHK: 'vlt_k6', FAIL: 'vlt_f6', DRAFT: 'vlt_d6' };
     let ck = null, vaults = {}, av = 'personal', entries = [], setupMode = 'new', masterTemp = '';
     let lastGen = '', af = 'all', editId = null;
     let alSecs = 300, idleSecs = 0, alTimer = null;
+    let pendingImport = null, logCache = [], clipTimer = null;
 
-    async function deriveKey(p, salt) {
+    // ══ ESCAPE HTML — todo dato del usuario pasa por acá antes de innerHTML ══
+    const ESCMAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;', '=': '&#61;', '/': '&#47;' };
+    const esc = v => String(v ?? '').replace(/[&<>"'`=\/]/g, c => ESCMAP[c]);
+
+    // ══ base64 por chunks (evita stack overflow con vaults grandes) ══
+    function u8b64(u8) {
+      let out = ''; const CH = 0x8000;
+      for (let i = 0; i < u8.length; i += CH) out += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
+      return btoa(out);
+    }
+
+    // ══ Iteraciones PBKDF2 versionadas (migración transparente) ══
+    const ITER_ACTUAL = 600000, ITER_LEGACY = 310000;
+    function getIter() { const v = parseInt(localStorage.getItem(K.ITER), 10); return Number.isFinite(v) && v >= 100000 ? v : ITER_LEGACY; }
+
+    async function deriveKey(p, salt, iter) {
       const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), { name: 'PBKDF2' }, false, ['deriveKey']);
-      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter || getIter(), hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
     }
     async function aenc(key, data) {
       const iv = crypto.getRandomValues(new Uint8Array(12));
       const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(data)));
       const b = new Uint8Array(12 + ct.byteLength); b.set(iv); b.set(new Uint8Array(ct), 12);
-      return btoa(String.fromCharCode(...b));
+      return u8b64(b);
     }
     async function adec(key, b64) {
       const b = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
       const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12));
       return JSON.parse(new TextDecoder().decode(pt));
     }
-    const b64s = a => btoa(String.fromCharCode(...a));
+    const b64s = a => u8b64(a);
     const fb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
-    async function saveVaults() { if (!ck) return; localStorage.setItem(K.V, await aenc(ck, vaults)); }
-    async function loadVaults() { try { const e = localStorage.getItem(K.V); vaults = e && ck ? await adec(ck, e) : {}; } catch { vaults = {}; } if (!vaults.personal) vaults.personal = { name: 'Personal', entries: [] }; }
-    function saveCfg(c) { localStorage.setItem(K.CFG, JSON.stringify(c)); }
+    // Bóveda y sal tal como esta pestaña las leyó o escribió por última vez. Si el
+    // almacenamiento ya no coincide, otra pestaña lo cambió y no se pisa.
+    let vistoV = null, vistoSal = null;
+    function avisarCambioExterno() {
+      ck = null; // sin clave, lockVault no reescribe el registro de actividad
+      lockVault();
+      showToast('La bóveda cambió en otra ventana y no se guardó lo último. Volvé a desbloquear.', '#f59e0b');
+    }
+    // Las escrituras de la bóveda van de a una: ninguna trabaja sobre datos viejos.
+    let cola = Promise.resolve();
+    function enSerie(fn) { const r = cola.then(fn); cola = r.catch(() => { }); return r; }
+    function normalizar(d) { if (!d.personal) d.personal = { name: 'Personal', entries: [] }; return d; }
+    // Aplica un cambio sobre lo último guardado, también si lo guardó otra pestaña.
+    // `op` recibe la bóveda y puede devolver false para no hacer nada.
+    // Devuelve false si no se guardó.
+    function cambiarBoveda(op) {
+      return enSerie(async () => {
+        while (ck) {
+          const k = ck, guardada = localStorage.getItem(K.V);
+          if (localStorage.getItem(K.SALT) !== vistoSal) break;
+          let datos;
+          try { datos = normalizar(guardada ? await adec(k, guardada) : {}); } catch { break; }
+          if (op(datos) === false) return false;
+          const cifrada = await aenc(k, datos);
+          if (ck !== k) return false;
+          if (localStorage.getItem(K.V) !== guardada) continue;
+          try { localStorage.setItem(K.V, cifrada); } catch {
+            showToast('No se pudo guardar: el almacenamiento está lleno o bloqueado. No se cambió nada.', '#ef4444');
+            return false;
+          }
+          vaults = datos; vistoV = cifrada;
+          if (!vaults[av]) av = Object.keys(vaults)[0];
+          entries = getE();
+          return true;
+        }
+        if (ck) avisarCambioExterno();
+        return false;
+      });
+    }
+    // Canary: permite verificar la contraseña aunque la bóveda esté vacía o borrada.
+    async function saveCanary() { if (!ck) return; localStorage.setItem(K.CHK, await aenc(ck, 'obsidian-ok')); }
+    async function loadVaults() {
+      const e = localStorage.getItem(K.V), sal = localStorage.getItem(K.SALT);
+      let datos = {};
+      // Si no se puede leer, se avisa: seguir con una bóveda vacía la pisaría al guardar.
+      if (e && ck) { try { datos = await adec(ck, e); } catch { throw new Error('boveda-ilegible'); } }
+      vaults = normalizar(datos); vistoV = e; vistoSal = sal;
+    }
+    // Las preferencias no son imprescindibles: si no entran, la app sigue.
+    function saveCfg(c) { try { localStorage.setItem(K.CFG, JSON.stringify(c)); } catch { } }
+    const limitarMin = m => Math.min(120, Math.max(1, parseInt(m, 10) || 5));
     function loadCfg() { try { return JSON.parse(localStorage.getItem(K.CFG)) || {}; } catch { return {}; } }
-    function saveLog(l) { try { localStorage.setItem(K.LOG, JSON.stringify(l.slice(-300))); } catch { } }
-    function loadLog() { try { return JSON.parse(localStorage.getItem(K.LOG)) || []; } catch { return []; } }
+    // El registro de actividad se cifra igual que la bóveda: los nombres de sitios
+    // son metadatos sensibles y antes quedaban en texto plano en localStorage.
+    function loadLog() { return logCache; }
+    async function saveLogEnc(key) {
+      const k = key || ck; if (!k) return;
+      try {
+        const cifrado = await aenc(k, logCache.slice(-300));
+        if ((ck && ck !== k) || localStorage.getItem(K.SALT) !== vistoSal) return;
+        localStorage.setItem(K.LOG, cifrado);
+      } catch { }
+    }
+    async function loadLogEnc() {
+      const raw = localStorage.getItem(K.LOG);
+      if (!raw || !ck) { logCache = []; return; }
+      try { logCache = await adec(ck, raw); return; } catch { }
+      try { const legacy = JSON.parse(raw); if (Array.isArray(legacy)) { logCache = legacy; await saveLogEnc(); return; } } catch { }
+      logCache = [];
+    }
     function addLog(action, detail, icon = 'bi-info-circle', color = '#6366f1') {
-      const l = loadLog(); l.push({ action, detail, icon, color, ts: Date.now() }); saveLog(l);
+      const k = ck; if (!k) return;
+      logCache.push({ action, detail, icon, color, ts: Date.now() });
+      saveLogEnc(k);
       if (document.getElementById('tab-log').classList.contains('active')) renderLog();
     }
 
     async function init() {
       const cfg = loadCfg();
-      if (cfg.autoBloquearMin) { alSecs = cfg.autoBloquearMin * 60; const el = document.getElementById('al-min'); if (el) el.value = cfg.autoBloquearMin; }
-      showS(!localStorage.getItem(K.SALT) ? 's-setup' : 's-lock');
+      if (cfg.autoBloquearMin) { const m = limitarMin(cfg.autoBloquearMin); alSecs = m * 60; const el = document.getElementById('al-min'); if (el) el.value = m; }
+      showS(hayBoveda() ? 's-lock' : 's-setup');
     }
 
     function showS(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); const el = document.getElementById(id); if (el) el.classList.add('active'); }
@@ -1629,45 +1728,208 @@
       if (setupMode === 'change-master') { doCambiarMaster(); return; }
       doSetupComplete();
     }
+    // «Volver» no toca setupMode: antes convertía un cambio de clave en una
+    // instalación nueva, que reemplazaba la bóveda por una vacía.
+    function volverAlPaso1() { showS('s-setup'); }
+    // Una sal sola, sin bóveda ni canario, es una instalación que quedó a medias.
+    function hayBoveda() { return !!(localStorage.getItem(K.V) || localStorage.getItem(K.CHK)); }
     async function doSetupComplete() {
+      // Una instalación nunca pisa una bóveda que ya existe.
+      if (hayBoveda()) { if (!ck) showS('s-lock'); return; }
+      const clave = masterTemp; if (!clave) return;
       const salt = crypto.getRandomValues(new Uint8Array(16));
-      localStorage.setItem(K.SALT, b64s(salt));
-      ck = await deriveKey(masterTemp, salt); masterTemp = '';
-      vaults = { personal: { name: 'Personal', entries: [] } };
-      await saveVaults(); saveCfg({ autoBloquearMin: 5, vaultKeys: ['personal'] });
+      const k = await deriveKey(clave, salt, ITER_ACTUAL);
+      const nuevas = normalizar({});
+      const [boveda, canario] = await Promise.all([aenc(k, nuevas), aenc(k, 'obsidian-ok')]);
+      if (hayBoveda()) return; // un segundo toque llegó primero
+      try {
+        escribirTodoONada({ [K.SALT]: b64s(salt), [K.ITER]: String(ITER_ACTUAL), [K.V]: boveda, [K.CHK]: canario });
+      } catch { showToast('No se pudo crear la bóveda: el almacenamiento está lleno o bloqueado.', '#ef4444'); return; }
+      ck = k; vaults = nuevas; vistoV = boveda; vistoSal = b64s(salt); logCache = [];
+      localStorage.removeItem(K.LOG); localStorage.removeItem(K.DRAFT);
+      masterTemp = ''; document.getElementById('sm-inp').value = ''; document.getElementById('sc-inp').value = '';
+      saveCfg({ autoBloquearMin: 5, vaultKeys: ['personal'] });
       addLog('Vault creado', 'Configuración inicial completada', 'bi-shield-check', '#10b981');
       await openMain();
     }
 
+    // Verifica una clave candidata contra el canary o contra la bóveda.
+    // Antes: si K.V no existía, CUALQUIER contraseña "desbloqueaba".
+    async function verifyKey(k) {
+      // Si el canario está dañado, alcanza con que abra la bóveda.
+      for (const dato of [localStorage.getItem(K.CHK), localStorage.getItem(K.V)]) {
+        if (!dato) continue;
+        try { await adec(k, dato); return true; } catch { }
+      }
+      throw new Error('clave incorrecta');
+    }
+    function failState() { try { return JSON.parse(localStorage.getItem(K.FAIL)) || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; } }
     async function unlockMaster() {
+      const errEl = document.getElementById('lock-err');
+      const fs = failState();
+      if (fs.until > Date.now()) {
+        errEl.textContent = `Demasiados intentos. Esperá ${Math.ceil((fs.until - Date.now()) / 1000)}s.`; return;
+      }
       const p = document.getElementById('lock-inp').value; if (!p) return;
+      let usedIter = getIter(), k = null;
       try {
-        const salt = fb64(localStorage.getItem(K.SALT)); const k = await deriveKey(p, salt);
-        const e2 = localStorage.getItem(K.V); if (e2) await adec(k, e2);
-        ck = k; document.getElementById('lock-inp').value = ''; document.getElementById('lock-err').textContent = '';
-        await openMain(); addLog('Vault desbloqueado', 'Acceso con contraseña maestra', 'bi-unlock', '#10b981');
-      } catch { document.getElementById('lock-err').textContent = 'Contraseña incorrecta.'; }
+        k = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), usedIter);
+        await verifyKey(k);
+      } catch {
+        k = await adoptarVersionAnterior(p);
+        usedIter = ITER_LEGACY;
+      }
+      if (!k) {
+        const n = fs.n + 1;
+        const until = n >= 5 ? Date.now() + Math.min(300, Math.pow(2, n - 4) * 5) * 1000 : 0;
+        try { localStorage.setItem(K.FAIL, JSON.stringify({ n, until })); } catch { }
+        errEl.textContent = until ? 'Contraseña incorrecta. Espera aplicada por intentos repetidos.' : 'Contraseña incorrecta.';
+        return;
+      }
+      ck = k;
+      localStorage.removeItem(K.FAIL);
+      document.getElementById('lock-inp').value = ''; errEl.textContent = '';
+      try { await openMain(); } catch (e) {
+        const vieja = e.message === 'boveda-ilegible' && await adoptarVersionAnterior(p);
+        if (!vieja) {
+          ck = null;
+          errEl.textContent = 'No se pudo leer la bóveda guardada. No se borró ni se cambió nada.';
+          return;
+        }
+        ck = vieja; usedIter = ITER_LEGACY;
+        await openMain();
+      }
+      try {
+        const chk = localStorage.getItem(K.CHK);
+        if (!chk) await saveCanary(); else await adec(ck, chk).catch(saveCanary);
+      } catch { } // el canario se puede rehacer en otro momento
+      addLog('Vault desbloqueado', 'Acceso con contraseña maestra', 'bi-unlock', '#10b981');
+      if (usedIter < ITER_ACTUAL) await upgradeKdf(p);
+    }
+    // Una pestaña con la versión publicada sigue escribiendo con 310.000 iteraciones
+    // (y a veces con sal nueva) aunque acá ya se haya migrado. Si la bóveda abre así,
+    // se anota como tal y se vuelve a migrar. Devuelve la clave, o null.
+    async function adoptarVersionAnterior(p) {
+      try {
+        const vieja = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), ITER_LEGACY);
+        await adec(vieja, localStorage.getItem(K.V));
+        try {
+          escribirTodoONada({ [K.ITER]: String(ITER_LEGACY), [K.CHK]: await aenc(vieja, 'obsidian-ok') });
+        } catch { } // sin lugar para anotarlo, se vuelve a detectar la próxima vez
+        return vieja;
+      } catch { return null; }
+    }
+    // Migración transparente 310k -> 600k iteraciones (OWASP 2023+). Conserva la sal
+    // para poder recuperar lo que guarde una pestaña con la versión anterior.
+    async function upgradeKdf(p) {
+      try {
+        if (await reencriptarCon(p, fb64(localStorage.getItem(K.SALT)))) addLog('Cifrado reforzado', `Derivación de clave migrada a ${ITER_ACTUAL.toLocaleString('es-AR')} iteraciones`, 'bi-shield-plus', '#10b981');
+      } catch { }
+    }
+    // Escribe varias claves de almacenamiento como si fueran una: si alguna falla,
+    // las que ya se habían escrito vuelven a su valor anterior.
+    function escribirTodoONada(cambios) {
+      const hechas = [];
+      try {
+        for (const [k, v] of Object.entries(cambios)) {
+          const antes = localStorage.getItem(k);
+          localStorage.setItem(k, v);
+          hechas.push([k, antes]);
+        }
+      } catch (e) {
+        for (const [k, antes] of hechas) {
+          if (antes === null) localStorage.removeItem(k); else localStorage.setItem(k, antes);
+        }
+        throw e;
+      }
+    }
+    // Re-cifra todo con una clave nueva. Prepara todo en memoria y recién al final
+    // escribe: nunca queda una sal nueva con una bóveda cifrada con la clave vieja.
+    // Devuelve false, sin escribir, si la app se bloqueó mientras tanto.
+    function reencriptarCon(password, sal) {
+      const anterior = ck; if (!anterior) return Promise.resolve(false);
+      return enSerie(async () => {
+        if (ck !== anterior) return false;
+        const salt = sal || crypto.getRandomValues(new Uint8Array(16));
+        const nk = await deriveKey(password, salt, ITER_ACTUAL);
+        if (localStorage.getItem(K.SALT) !== vistoSal) { avisarCambioExterno(); return false; }
+        // Se re-cifra lo guardado, no lo que haya en memoria.
+        const guardada = localStorage.getItem(K.V);
+        let datos;
+        try { datos = normalizar(guardada ? await adec(anterior, guardada) : {}); } catch { avisarCambioExterno(); return false; }
+        const [boveda, canario, registro] = await Promise.all([aenc(nk, datos), aenc(nk, 'obsidian-ok'), aenc(nk, logCache.slice(-300))]);
+        if (ck !== anterior) return false;
+        if (localStorage.getItem(K.V) !== guardada) { avisarCambioExterno(); return false; }
+        escribirTodoONada({ [K.SALT]: b64s(salt), [K.ITER]: String(ITER_ACTUAL), [K.V]: boveda, [K.CHK]: canario, [K.LOG]: registro });
+        ck = nk; vistoV = boveda; vistoSal = b64s(salt); vaults = datos; entries = getE();
+        return true;
+      });
+    }
+    // Lo que está a medio cargar sobrevive al bloqueo, cifrado: en el celular se
+    // sale a copiar la contraseña nueva en el sitio y al volver la app está bloqueada.
+    const CAMPOS = ['f-site', 'f-user', 'f-pass', 'f-url', 'f-notes'];
+    let genCopiada = ''; // copiada del generador y todavía sin guardar
+    async function guardarBorrador() {
+      const k = ck; if (!k) return;
+      const f = {}; [...CAMPOS, 'f-cat'].forEach(id => f[id] = document.getElementById(id).value);
+      if (!genCopiada && !CAMPOS.some(id => f[id])) { localStorage.removeItem(K.DRAFT); return; }
+      const borrador = { editId, av, f, gen: genCopiada };
+      try {
+        const cifrado = await aenc(k, borrador);
+        if (localStorage.getItem(K.SALT) === vistoSal) localStorage.setItem(K.DRAFT, cifrado);
+      } catch { }
+    }
+    async function recuperarBorrador() {
+      const c = localStorage.getItem(K.DRAFT); if (!c) return;
+      let b;
+      try { b = await adec(ck, c); } catch { localStorage.removeItem(K.DRAFT); return; }
+      if (vaults[b.av]) { switchVault(b.av); buildVSW(); }
+      Object.entries(b.f).forEach(([id, v]) => document.getElementById(id).value = v);
+      editId = b.editId;
+      if (editId) {
+        document.getElementById('form-title').textContent = 'Editar entrada';
+        document.getElementById('save-lbl').textContent = 'Guardar cambios';
+      }
+      if (b.gen) {
+        lastGen = genCopiada = b.gen; document.getElementById('gen-pass').textContent = b.gen;
+        showStr(b.gen, 'gen-sw', 'gen-sf', 'gen-st');
+      }
+      switchTab(CAMPOS.some(id => b.f[id]) ? 'add' : 'gen');
+      showToast('Recuperé lo que no habías guardado', '#f59e0b');
     }
     function lockVault() {
-      ck = null; entries = []; stopAL();
-      document.getElementById('lock-inp').value = ''; document.getElementById('lock-err').textContent = '';
+      // El log se escribe ANTES de descartar la clave.
       addLog('Vault bloqueado', 'Sesión cerrada', 'bi-lock', '#ef4444');
+      guardarBorrador(); // lee el formulario antes de que se vacíe
+      // Antes `vaults` quedaba descifrado en memoria y el DOM conservaba los datos.
+      ck = null; entries = []; vaults = {}; av = 'personal'; logCache = [];
+      editId = null; masterTemp = ''; lastGen = ''; genCopiada = ''; pendingImport = null;
+      Object.keys(vis).forEach(k => delete vis[k]);
+      stopAL(); closeModal();
+      ['elist', 'alerts-list', 'log-list', 'frow', 'm-body', 'm-actions'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.innerHTML = '';
+      });
+      ['f-site', 'f-user', 'f-pass', 'f-url', 'f-notes', 'search'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = '';
+      });
+      const gp = document.getElementById('gen-pass'); if (gp) gp.textContent = '';
+      document.getElementById('lock-inp').value = ''; document.getElementById('lock-err').textContent = '';
       showS('s-lock');
     }
 
     async function openMain() {
-      await loadVaults(); entries = getE();
+      await loadVaults(); await loadLogEnc(); entries = getE();
       showS('s-main');
       buildVSW(); updateStats(); buildFilters(); renderList(); renderAlerts(); renderLog();
       document.getElementById('hdr-vault').textContent = vaults[av]?.name || 'Personal';
       document.getElementById('sv-name').textContent = vaults[av]?.name || '—';
       document.getElementById('scount').textContent = entries.length;
-      const cfg = loadCfg(); const m = cfg.autoBloquearMin || 5;
+      const cfg = loadCfg(); const m = limitarMin(cfg.autoBloquearMin);
       document.getElementById('al-min').value = m; alSecs = m * 60;
       startAL();
+      await recuperarBorrador();
     }
     function getE() { return (vaults[av]?.entries) || []; }
-    async function persist() { if (!vaults[av]) vaults[av] = { name: av, entries: [] }; vaults[av].entries = entries; await saveVaults(); }
 
     function startAL() {
       stopAL(); idleSecs = 0;
@@ -1681,10 +1943,27 @@
     }
     function resetIdle() { idleSecs = 0; }
     function stopAL() { if (alTimer) { clearInterval(alTimer); alTimer = null; } ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(ev => document.removeEventListener(ev, resetIdle)); }
-    function saveAL() { const m = parseInt(document.getElementById('al-min').value) || 5; alSecs = m * 60; idleSecs = 0; const cfg = loadCfg(); cfg.autoBloquearMin = m; saveCfg(cfg); showToast(`Auto-bloqueo: ${m} min`); }
+    function saveAL() { const m = limitarMin(document.getElementById('al-min').value); document.getElementById('al-min').value = m; alSecs = m * 60; idleSecs = 0; const cfg = loadCfg(); cfg.autoBloquearMin = m; saveCfg(cfg); showToast(`Auto-bloqueo: ${m} min`); }
 
     // ══ CHANGE MASTER ══
+    // Antes se podía cambiar la maestra sin conocer la actual: bastaba una sesión
+    // desbloqueada y desatendida para secuestrar la bóveda.
     function startCambiarMaster() {
+      openModal('Cambiar contraseña maestra', 'Confirmá tu contraseña maestra <strong>actual</strong> para continuar.',
+        `<div class="irow" style="margin-top:4px"><input class="minp" id="m-oldmp" type="password" autocomplete="current-password" spellcheck="false" placeholder="Contraseña actual..."><button class="vbtn" onclick="tv('m-oldmp',this)"><i class="bi bi-eye"></i></button></div>`,
+        [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-arrow-right"></i> Continuar', cls: '', fn: 'verifyOldMaster()' }]
+      ); setTimeout(() => document.getElementById('m-oldmp')?.focus(), 100);
+    }
+    async function verifyOldMaster() {
+      const p = document.getElementById('m-oldmp').value;
+      try {
+        const salt = fb64(localStorage.getItem(K.SALT));
+        const k = await deriveKey(p, salt);
+        await verifyKey(k);
+        closeModal(); doStartCambiarMaster();
+      } catch { showToast('Contraseña incorrecta', '#ef4444'); }
+    }
+    function doStartCambiarMaster() {
       setupMode = 'change-master';
       document.getElementById('sm-badge').textContent = 'Cambiar contraseña maestra';
       document.getElementById('sm-title').textContent = 'Nueva contraseña maestra';
@@ -1695,18 +1974,21 @@
     }
     async function doCambiarMaster() {
       try {
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        localStorage.setItem(K.SALT, b64s(salt)); ck = await deriveKey(masterTemp, salt); masterTemp = '';
-        await saveVaults(); showS('s-main'); setupMode = 'new';
+        // La clave nueva se borra recién si el cambio salió bien: así un segundo
+        // toque en el botón nunca re-cifra con una clave vacía.
+        if (!masterTemp || !await reencriptarCon(masterTemp)) return;
+        masterTemp = ''; document.getElementById('sm-inp').value = ''; document.getElementById('sc-inp').value = '';
+        localStorage.removeItem(K.FAIL);
+        showS('s-main'); setupMode = 'new';
         showToast('Contraseña maestra actualizada');
         addLog('Contraseña maestra cambiada', 'Vault re-cifrado con la nueva contraseña', 'bi-key', '#10b981');
-      } catch { showToast('Error al re-cifrar', '#ef4444'); }
+      } catch { showToast('No se pudo cambiar. Sigue valiendo la contraseña anterior.', '#ef4444'); }
     }
 
     function buildVSW() {
       const keys = Object.keys(vaults);
       const dd = document.getElementById('vsw-dd');
-      dd.innerHTML = keys.map(k => `<option value="${k}"${k === av ? ' selected' : ''}>${vaults[k].name}</option>`).join('');
+      dd.innerHTML = keys.map(k => `<option value="${esc(k)}"${k === av ? ' selected' : ''}>${esc(vaults[k].name)}</option>`).join('');
       const cfg = loadCfg(); cfg.vaultKeys = keys; saveCfg(cfg);
     }
     function switchVault(key) {
@@ -1726,42 +2008,52 @@
       const name = document.getElementById('m-vname').value.trim();
       if (!name) { showToast('Ingresá un nombre', '#f59e0b'); return; }
       const key = 'v' + Date.now();
-      vaults[key] = { name, entries: [] }; await saveVaults();
-      av = key; entries = []; buildVSW(); switchVault(key);
+      if (!await cambiarBoveda(d => { d[key] = { name, entries: [] }; })) return;
+      buildVSW(); switchVault(key);
       closeModal(); showToast(`Vault "${name}" creado`);
       addLog('Vault creado', `Nuevo vault: ${name}`, 'bi-collection', '#6366f1');
     }
     function promptRenombrarVault() {
       openModal('Renombrar vault', '',
-        `<input class="finp" id="m-rname" type="text" value="${vaults[av]?.name || ''}" style="width:100%">`,
+        `<input class="finp" id="m-rname" type="text" value="${esc(vaults[av]?.name || '')}" style="width:100%">`,
         [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: 'Renombrar', cls: '', fn: 'doRenombrarVault()' }]
       ); setTimeout(() => document.getElementById('m-rname')?.focus(), 100);
     }
     async function doRenombrarVault() {
       const n = document.getElementById('m-rname').value.trim(); if (!n) return;
-      vaults[av].name = n; await saveVaults(); buildVSW(); switchVault(av); closeModal(); showToast('Vault renombrado');
+      const destino = av;
+      if (!await cambiarBoveda(d => { if (!d[destino]) return false; d[destino].name = n; })) return;
+      buildVSW(); switchVault(av); closeModal(); showToast('Vault renombrado');
     }
     function promptEliminarVault() {
       if (Object.keys(vaults).length <= 1) { showToast("No podés eliminar el único vault", '#f59e0b'); return; }
-      openModal('Eliminar vault', `Esto eliminará permanentemente "<strong>${vaults[av]?.name}</strong>" y todas sus entradas. Ingresá tu contraseña para confirmar.`,
+      openModal('Eliminar vault', `Esto eliminará permanentemente "<strong>${esc(vaults[av]?.name)}</strong>" y todas sus entradas. Ingresá tu contraseña para confirmar.`,
         `<div class="irow" style="margin-top:4px"><input class="minp" id="m-dvmp" type="password" placeholder="Contraseña maestra..."><button class="vbtn" onclick="tv('m-dvmp',this)"><i class="bi bi-eye"></i></button></div>`,
         [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-trash3"></i> Eliminar', cls: 'red', fn: 'doEliminarVault()' }]
       );
     }
+    // Comprueba la maestra antes de una acción destructiva.
+    async function esLaMaestra(p) {
+      try { await verifyKey(await deriveKey(p, fb64(localStorage.getItem(K.SALT)))); return true; }
+      catch { showToast('Contraseña incorrecta', '#ef4444'); return false; }
+    }
     async function doEliminarVault() {
-      const p = document.getElementById('m-dvmp').value;
-      try {
-        const salt = fb64(localStorage.getItem(K.SALT)); const k = await deriveKey(p, salt);
-        const e2 = localStorage.getItem(K.V); if (e2) await adec(k, e2);
-        const name = vaults[av]?.name; delete vaults[av]; await saveVaults();
-        const keys = Object.keys(vaults); av = keys[0]; entries = getE();
-        buildVSW(); switchVault(av); closeModal();
-        showToast(`Vault "${name}" eliminado`, '#ef4444');
-        addLog('Vault eliminado', `"${name}" eliminado`, 'bi-trash3', '#ef4444');
-      } catch { showToast('Contraseña incorrecta', '#ef4444'); }
+      const destino = av, turno = turnoModal;
+      if (!await esLaMaestra(document.getElementById('m-dvmp').value)) return;
+      let name;
+      const hecho = await cambiarBoveda(d => {
+        if (turno !== turnoModal || !d[destino] || Object.keys(d).length <= 1) return false;
+        name = d[destino].name; delete d[destino];
+      });
+      if (!hecho) return;
+      buildVSW(); switchVault(av); closeModal();
+      showToast(`Vault "${name}" eliminado`, '#ef4444');
+      addLog('Vault eliminado', `"${name}" eliminado`, 'bi-trash3', '#ef4444');
     }
 
     function switchTab(t) {
+      // Una edición abandonada sin cambios se cierra; con cambios se conserva.
+      if (t !== 'add' && t !== 'gen' && edicionSinCambios()) cancelEdit();
       document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
       document.querySelectorAll('.panel').forEach(e => e.classList.remove('active'));
       const tabs = ['vault', 'alerts', 'add', 'gen', 'log', 'settings'];
@@ -1770,31 +2062,51 @@
       if (t === 'settings') { document.getElementById('scount').textContent = entries.length; document.getElementById('sv-name').textContent = vaults[av]?.name || '—'; }
       if (t === 'log') renderLog();
     }
+    const buscarEntrada = (d, id) => Object.values(d).find(v => v.entries.some(e => e.id === id));
+    function edicionSinCambios() {
+      const dueno = editId && buscarEntrada(vaults, editId); if (!dueno) return false;
+      const e = dueno.entries.find(x => x.id === editId);
+      return [['f-site', e.site], ['f-user', e.user], ['f-pass', e.pass], ['f-url', e.url], ['f-notes', e.notes]]
+        .every(([id, v]) => document.getElementById(id).value === (v || ''));
+    }
     async function saveEntry() {
       const site = document.getElementById('f-site').value.trim();
       const pass = document.getElementById('f-pass').value.trim();
       if (!site || !pass) { showToast('Sitio y contraseña requeridos', '#f59e0b'); return; }
-      const entry = {
-        id: editId || crypto.randomUUID(),
+      const campos = {
         site, user: document.getElementById('f-user').value.trim(),
         pass, cat: document.getElementById('f-cat').value,
         url: document.getElementById('f-url').value.trim(),
-        notes: document.getElementById('f-notes').value.trim(),
-        created: editId ? entries.find(e => e.id === editId)?.created || Date.now() : Date.now(),
-        modified: Date.now(), history: []
+        notes: document.getElementById('f-notes').value.trim()
       };
-      if (editId) {
-        const old = entries.find(e => e.id === editId);
-        if (old) entry.history = [...(old.history || []), { pass: old.pass, ts: old.modified || old.created }].slice(-10);
-        entries[entries.findIndex(e => e.id === editId)] = entry;
-        addLog('Entrada editada', entry.site, 'bi-pencil', '#f59e0b');
-      } else {
-        entries.push(entry);
-        addLog('Entrada agregada', entry.site, 'bi-plus-circle', '#10b981');
-      }
-      await persist(); renderList(); updateStats(); buildFilters(); renderAlerts();
-      const wasEdit = !!editId; cancelEdit(); editId = null;
-      showToast(wasEdit ? 'Entrada actualizada' : 'Entrada guardada y cifrada'); switchTab('vault');
+      const destino = av;
+      let id = editId;
+      const original = id && buscarEntrada(vaults, id)?.entries.find(e => e.id === id);
+      if (original && original.site !== site
+        && !confirm(`¿Reemplazar «${original.site}» por «${site}»? Si cancelás, se guarda como una entrada nueva.`)) id = null;
+      let editada = false;
+      const hecho = await cambiarBoveda(d => {
+        const ahora = Date.now();
+        const dueno = id && buscarEntrada(d, id);
+        editada = !!dueno;
+        if (dueno) {
+          const i = dueno.entries.findIndex(e => e.id === id), old = dueno.entries[i];
+          dueno.entries[i] = {
+            id, ...campos, created: old.created || ahora, modified: ahora,
+            history: [...(old.history || []), { pass: old.pass, ts: old.modified || old.created }].slice(-10)
+          };
+        } else {
+          // Entrada nueva, o una que se borró mientras se editaba.
+          (d[destino] || Object.values(d)[0]).entries.push({ id: id || crypto.randomUUID(), ...campos, created: ahora, modified: ahora, history: [] });
+        }
+      });
+      if (!hecho) return;
+      if (editada) addLog('Entrada editada', site, 'bi-pencil', '#f59e0b');
+      else addLog('Entrada agregada', site, 'bi-plus-circle', '#10b981');
+      if (pass === genCopiada) genCopiada = '';
+      renderList(); updateStats(); buildFilters(); renderAlerts();
+      cancelEdit();
+      showToast(editada ? 'Entrada actualizada' : 'Entrada guardada y cifrada'); switchTab('vault');
     }
     function editEntry(id) {
       const e = entries.find(x => x.id === id); if (!e) return;
@@ -1810,7 +2122,7 @@
       showStr(e.pass, 'f-sw', 'f-sf', 'f-st'); switchTab('add');
     }
     function cancelEdit() {
-      editId = null;
+      editId = null; localStorage.removeItem(K.DRAFT);
       ['f-site', 'f-user', 'f-pass', 'f-url', 'f-notes'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('f-cat').selectedIndex = 0;
       document.getElementById('f-sw').style.display = 'none';
@@ -1819,10 +2131,15 @@
     }
     async function delEntry(id) {
       if (!confirm('¿Eliminar esta entrada?')) return;
-      const e = entries.find(x => x.id === id);
-      entries = entries.filter(x => x.id !== id);
-      await persist(); renderList(); updateStats(); buildFilters(); renderAlerts();
-      addLog('Entrada eliminada', e?.site || '—', 'bi-trash3', '#ef4444');
+      let sitio;
+      const hecho = await cambiarBoveda(d => {
+        const dueno = buscarEntrada(d, id); if (!dueno) return false;
+        sitio = dueno.entries.find(e => e.id === id).site;
+        dueno.entries = dueno.entries.filter(e => e.id !== id);
+      });
+      if (!hecho) return;
+      renderList(); updateStats(); buildFilters(); renderAlerts();
+      addLog('Entrada eliminada', sitio || '—', 'bi-trash3', '#ef4444');
       showToast('Entrada eliminada', '#ef4444');
     }
     function showHistory(id) {
@@ -1830,13 +2147,13 @@
       const hist = e.history || [];
       const body = hist.length ? '<div style="background:var(--input);border-radius:var(--r);overflow:hidden">' + hist.slice().reverse().map((h, idx) => `
     <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border)">
-      <span style="font-family:var(--mono);font-size:13px;color:var(--text2)">${'•'.repeat(Math.min(h.pass.length, 18))}</span>
+      <span style="font-family:var(--mono);font-size:13px;color:var(--text2)">${'•'.repeat(Math.min(String(h.pass || '').length, 18))}</span>
       <div style="display:flex;align-items:center;gap:8px">
         <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${new Date(h.ts).toLocaleDateString()}</span>
-        <button class="ibtn" data-histidx="${idx}" data-entryid="${e.id}" onclick="copyHistPass(this)"><i class="bi bi-clipboard"></i></button>
+        <button class="ibtn" data-histidx="${esc(idx)}" data-entryid="${esc(e.id)}" onclick="copyHistPass(this)"><i class="bi bi-clipboard"></i></button>
       </div>
     </div>`).join('') + '</div>' : '<p style="color:var(--muted);font-size:13px;padding:8px 0">Sin historial aún.</p>';
-      openModal(`Historial — ${e.site}`, 'Últimas 10 contraseñas anteriores', body, [{ lbl: 'Cerrar', cls: 'sec', fn: 'closeModal()' }]);
+      openModal(`Historial — ${esc(e.site)}`, 'Últimas 10 contraseñas anteriores', body, [{ lbl: 'Cerrar', cls: 'sec', fn: 'closeModal()' }]);
     }
 
     const CAT = { 'Social': ['#818cf8', '#1e1f3a'], 'Trabajo': ['#60a5fa', '#172038'], 'Banco': ['#34d399', '#0d2318'], 'Email': ['#fbbf24', '#2a1f06'], 'Entretenimiento': ['#f87171', '#2c1010'], 'Compras': ['#f472b6', '#2a1020'], 'Otro': ['#94a3b8', '#1c2030'] };
@@ -1846,7 +2163,7 @@
       const idx = parseInt(btn.dataset.histidx);
       const e = entries.find(x => x.id === eid); if (!e) return;
       const hist = (e.history || []).slice().reverse();
-      if (hist[idx]) { navigator.clipboard.writeText(hist[idx].pass); showToast('Contraseña copiada'); }
+      if (hist[idx]) copyToClip(hist[idx].pass, 'Contraseña copiada');
     }
     function buildFilters() {
       const cats = ['all', ...new Set(entries.map(e => e.cat))];
@@ -1870,24 +2187,26 @@
         const isR = pc[e.pass] > 1, isO = e.created && (now - e.created) > d90;
         const wc = isR ? 'wr' : isO ? 'wo' : '';
         const tags = (isR ? `<span class="wtag r"><i class="bi bi-exclamation-triangle"></i>Reutilizada</span>` : '') + (isO ? `<span class="wtag o"><i class="bi bi-clock"></i>+90 días</span>` : '');
-        const safeUrl = e.url ? (e.url.startsWith('http') ? e.url : 'https://' + e.url).replace(/'/g, '&apos;') : '';
-        const urlH = e.url ? `<div class="eurl" onclick="window.open('${safeUrl}','_blank')">${e.url.replace(/</g, '&lt;')}</div>` : '';
+        // Antes la URL se inyectaba dentro de un onclick="..." — el escape a &apos;
+        // lo deshace el parser HTML y permitía romper el atributo. Ahora va por data-*.
+        const rawUrl = e.url ? (/^https?:\/\//i.test(e.url) ? e.url : 'https://' + e.url) : '';
+        const urlH = e.url ? `<div class="eurl" data-url="${esc(rawUrl)}" onclick="openUrl(this)">${esc(e.url)}</div>` : '';
         return `<div class="ecard ${wc}">
       <div class="etop">
-        <div class="eico" style="background:${cBg(e.cat)};color:${cFg(e.cat)}">${e.site.substring(0, 2).toUpperCase()}</div>
+        <div class="eico" style="background:${cBg(e.cat)};color:${cFg(e.cat)}">${esc(String(e.site || '').substring(0, 2).toUpperCase())}</div>
         <div class="einf">
-          <div class="esite">${e.site}</div>
-          <div class="emeta"><span class="euser">${e.user || '—'}</span><span class="ecat" style="background:${cBg(e.cat)};color:${cFg(e.cat)}">${e.cat}</span>${tags}</div>
+          <div class="esite">${esc(e.site)}</div>
+          <div class="emeta"><span class="euser">${esc(e.user || '—')}</span><span class="ecat" style="background:${cBg(e.cat)};color:${cFg(e.cat)}">${esc(e.cat)}</span>${tags}</div>
           ${urlH}
         </div>
       </div>
       <div class="epass-row">
-        <div class="epass" id="p${e.id}">${'•'.repeat(Math.min(e.pass.length, 18))}</div>
-        <button class="ibtn" onclick="togglePass('${e.id}')" title="Ver/ocultar"><i class="bi bi-eye"></i></button>
-        <button class="ibtn" onclick="copyPass('${e.id}')" title="Copiar"><i class="bi bi-clipboard"></i></button>
-        <button class="ibtn edit" onclick="editEntry('${e.id}')" title="Editar"><i class="bi bi-pencil"></i></button>
-        <button class="ibtn" onclick="showHistory('${e.id}')" title="Historial"><i class="bi bi-clock-history"></i></button>
-        <button class="ibtn del" onclick="delEntry('${e.id}')" title="Eliminar"><i class="bi bi-trash3"></i></button>
+        <div class="epass" id="p${esc(e.id)}">${'•'.repeat(Math.min(String(e.pass || '').length, 18))}</div>
+        <button class="ibtn" data-id="${esc(e.id)}" onclick="togglePass(this.dataset.id)" title="Ver/ocultar"><i class="bi bi-eye"></i></button>
+        <button class="ibtn" data-id="${esc(e.id)}" onclick="copyPass(this.dataset.id)" title="Copiar"><i class="bi bi-clipboard"></i></button>
+        <button class="ibtn edit" data-id="${esc(e.id)}" onclick="editEntry(this.dataset.id)" title="Editar"><i class="bi bi-pencil"></i></button>
+        <button class="ibtn" data-id="${esc(e.id)}" onclick="showHistory(this.dataset.id)" title="Historial"><i class="bi bi-clock-history"></i></button>
+        <button class="ibtn del" data-id="${esc(e.id)}" onclick="delEntry(this.dataset.id)" title="Eliminar"><i class="bi bi-trash3"></i></button>
       </div>
     </div>`;
       }).join('');
@@ -1899,7 +2218,21 @@
       if (vis[id]) { el.textContent = '•'.repeat(Math.min(e.pass.length, 18)); el.classList.remove('vis'); delete vis[id]; }
       else { el.textContent = e.pass; el.classList.add('vis'); vis[id] = true; addLog('Contraseña viewed', e.site, 'bi-eye', '#8b5cf6'); }
     }
-    function copyPass(id) { const e = entries.find(x => x.id === id); if (!e) return; navigator.clipboard.writeText(e.pass); showToast('Contraseña copiada'); addLog('Contraseña copiada', e.site, 'bi-clipboard', '#6366f1'); }
+    // El portapapeles es legible por cualquier app/pestaña: se limpia a los 30s.
+    function copyToClip(text, label) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast((label || 'Copiado') + ' · se borra en 30s');
+        clearTimeout(clipTimer);
+        clipTimer = setTimeout(() => { navigator.clipboard.writeText('').catch(() => { }); }, 30000);
+      }).catch(() => showToast('No se pudo acceder al portapapeles', '#ef4444'));
+    }
+    function openUrl(el) {
+      try {
+        const u = new URL(el.dataset.url);
+        if (u.protocol === 'https:' || u.protocol === 'http:') window.open(u.href, '_blank', 'noopener,noreferrer');
+      } catch { showToast('URL inválida', '#f59e0b'); }
+    }
+    function copyPass(id) { const e = entries.find(x => x.id === id); if (!e) return; copyToClip(e.pass, 'Contraseña copiada'); addLog('Contraseña copiada', e.site, 'bi-clipboard', '#6366f1'); }
     function updateStats() { document.getElementById('stat-total').textContent = entries.length; document.getElementById('stat-strong').textContent = entries.filter(e => calcStr(e.pass).score >= 3).length; }
 
     function renderAlerts() {
@@ -1910,12 +2243,12 @@
         if (pc[e.pass] > 1 && !seen.has('r' + e.pass)) {
           seen.add('r' + e.pass);
           const sites = entries.filter(x => x.pass === e.pass).map(x => x.site).join(', ');
-          alerts.push({ type: 'danger', msg: `<strong>Contraseña reutilizada</strong> en: ${sites}. Cambiala en cada sitio.`, icon: 'bi-exclamation-triangle-fill' });
+          alerts.push({ type: 'danger', msg: `<strong>Contraseña reutilizada</strong> en: ${esc(sites)}. Cambiala en cada sitio.`, icon: 'bi-exclamation-triangle-fill' });
         }
         if (e.created && (now - e.created) > d90 && !seen.has('o' + e.id)) {
           seen.add('o' + e.id);
           const days = Math.floor((now - e.created) / (24 * 60 * 60 * 1000));
-          alerts.push({ type: 'warn', msg: `<strong>${e.site}</strong> — contraseña sin cambiar hace ${days} días.`, icon: 'bi-clock-history' });
+          alerts.push({ type: 'warn', msg: `<strong>${esc(e.site)}</strong> — contraseña sin cambiar hace ${esc(days)} días.`, icon: 'bi-clock-history' });
         }
       });
       const badge = document.getElementById('ab');
@@ -1931,33 +2264,35 @@
       if (!log.length) { el.innerHTML = '<div class="empty"><i class="bi bi-journal-text"></i><p>Sin actividad registrada aún.</p></div>'; return; }
       el.innerHTML = '<div style="background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:4px 16px">' +
         log.map(l => `<div class="log-e">
-      <div class="log-ico" style="background:${l.color}20;color:${l.color}"><i class="bi ${l.icon}"></i></div>
-      <div class="log-txt"><div class="log-act">${l.action}</div><div class="log-det">${l.detail}</div></div>
+      <div class="log-ico" style="background:${esc(l.color)}20;color:${esc(l.color)}"><i class="bi ${esc(l.icon)}"></i></div>
+      <div class="log-txt"><div class="log-act">${esc(l.action)}</div><div class="log-det">${esc(l.detail)}</div></div>
       <div class="log-t">${new Date(l.ts).toLocaleDateString()} ${new Date(l.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
     </div>`).join('') + '</div>';
     }
-    function clearLog() { if (!confirm('¿Limpiar el registro de actividad?')) return; saveLog([]); renderLog(); showToast('Registro limpiado'); }
+    function clearLog() { if (!confirm('¿Limpiar el registro de actividad?')) return; logCache = []; saveLogEnc(); renderLog(); showToast('Registro limpiado'); }
 
     function confirmLimpiarAll() {
-      openModal('Eliminar todas las entradas', `Ingresá tu contraseña maestra para vaciar el vault <strong>${vaults[av]?.name}</strong>.`,
+      openModal('Eliminar todas las entradas', `Ingresá tu contraseña maestra para vaciar el vault <strong>${esc(vaults[av]?.name)}</strong>.`,
         `<div class="irow" style="margin-top:4px"><input class="minp" id="m-camp" type="password" placeholder="Contraseña maestra..."><button class="vbtn" onclick="tv('m-camp',this)"><i class="bi bi-eye"></i></button></div>`,
         [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-trash3"></i> Eliminar todo', cls: 'red', fn: 'doLimpiarAll()' }]
       );
     }
     async function doLimpiarAll() {
-      const p = document.getElementById('m-camp').value;
-      try {
-        const salt = fb64(localStorage.getItem(K.SALT)); const k = await deriveKey(p, salt);
-        const e2 = localStorage.getItem(K.V); if (e2) await adec(k, e2);
-        entries = []; await persist(); renderList(); updateStats(); buildFilters(); renderAlerts();
-        document.getElementById('scount').textContent = 0; closeModal();
-        showToast('Vault vaciado', '#ef4444'); addLog('Vault vaciado', 'Todas las entradas eliminadas', 'bi-trash3', '#ef4444');
-      } catch { showToast('Contraseña incorrecta', '#ef4444'); }
+      const destino = av, turno = turnoModal;
+      if (!await esLaMaestra(document.getElementById('m-camp').value)) return;
+      const hecho = await cambiarBoveda(d => {
+        if (turno !== turnoModal || !d[destino]) return false;
+        d[destino].entries = [];
+      });
+      if (!hecho) return;
+      renderList(); updateStats(); buildFilters(); renderAlerts();
+      document.getElementById('scount').textContent = entries.length; closeModal();
+      showToast('Vault vaciado', '#ef4444'); addLog('Vault vaciado', 'Todas las entradas eliminadas', 'bi-trash3', '#ef4444');
     }
 
     async function exportBackup() {
       if (!ck) return;
-      const backup = JSON.stringify({ v: 6, vaults: localStorage.getItem(K.V), salt: localStorage.getItem(K.SALT), exported: new Date().toISOString() });
+      const backup = JSON.stringify({ v: 7, vaults: localStorage.getItem(K.V), salt: localStorage.getItem(K.SALT), iter: getIter(), exported: new Date().toISOString() });
       const blob = new Blob([backup], { type: 'application/octet-stream' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
       a.download = `vault_backup_${new Date().toISOString().slice(0, 10)}.vault`; a.click(); URL.revokeObjectURL(a.href);
@@ -1969,26 +2304,48 @@
       reader.onload = e => {
         try {
           const data = JSON.parse(e.target.result);
-          if (!data.vaults || !data.salt) { showToast('Archivo inválido', '#ef4444'); return; }
-          openModal('Importar backup', 'Ingresá la contraseña del backup para restaurar.',
-            `<div class="irow" style="margin-top:4px"><input class="minp" id="m-impmp" type="password" placeholder="Contraseña del backup..."><button class="vbtn" onclick="tv('m-impmp',this)"><i class="bi bi-eye"></i></button></div>`,
-            [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-upload"></i> Importar', cls: '', fn: `doImportar(${JSON.stringify(JSON.stringify(data))})` }]
+          // Validación estricta: antes el JSON del archivo se incrustaba dentro de un
+          // atributo onclick="..." — un .vault malicioso ejecutaba JS con solo abrirlo.
+          const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
+          const ok = data && typeof data.vaults === 'string' && typeof data.salt === 'string'
+            && B64.test(data.vaults) && B64.test(data.salt)
+            && data.salt.length <= 64 && data.vaults.length <= 20 * 1024 * 1024;
+          if (!ok) { showToast('Archivo inválido o dañado', '#ef4444'); return; }
+          pendingImport = { vaults: data.vaults, salt: data.salt, iter: Number.isFinite(data.iter) ? data.iter : null };
+          openModal('Importar backup', 'Ingresá la contraseña del backup para restaurar. <strong>Esto reemplaza tu bóveda actual.</strong>',
+            `<div class="irow" style="margin-top:4px"><input class="minp" id="m-impmp" type="password" autocomplete="off" spellcheck="false" placeholder="Contraseña del backup..."><button class="vbtn" onclick="tv('m-impmp',this)"><i class="bi bi-eye"></i></button></div>`,
+            [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-upload"></i> Importar', cls: '', fn: 'doImportar()' }]
           );
         } catch { showToast('Error al leer el archivo', '#ef4444'); }
       };
       reader.readAsText(file); input.value = '';
     }
-    async function doImportar(ds) {
-      const data = JSON.parse(ds); const p = document.getElementById('m-impmp').value;
+    async function doImportar() {
+      const data = pendingImport; if (!data) return;
+      const p = document.getElementById('m-impmp').value;
+      const anterior = ck, turno = turnoModal; if (!anterior) return;
+      const iter = data.iter && data.iter >= 100000 ? data.iter : ITER_LEGACY;
+      let k;
       try {
-        const salt = fb64(data.salt); const k = await deriveKey(p, salt); await adec(k, data.vaults);
-        localStorage.setItem(K.V, data.vaults); localStorage.setItem(K.SALT, data.salt);
-        ck = k; await loadVaults(); entries = getE();
-        buildVSW(); renderList(); updateStats(); buildFilters(); renderAlerts();
-        document.getElementById('scount').textContent = entries.length;
-        closeModal(); showToast('Backup importado correctamente');
-        addLog('Backup importado', 'Datos restaurados desde archivo', 'bi-upload', '#10b981');
-      } catch { showToast('Contraseña incorrecta para este backup', '#ef4444'); }
+        k = await deriveKey(p, fb64(data.salt), iter); await adec(k, data.vaults);
+      } catch { showToast('Contraseña incorrecta para este backup', '#ef4444'); return; }
+      try {
+        const [canario, registro] = await Promise.all([aenc(k, 'obsidian-ok'), aenc(k, [])]);
+        const escrito = await enSerie(() => {
+          if (ck !== anterior || turno !== turnoModal) return false;
+          escribirTodoONada({ [K.V]: data.vaults, [K.SALT]: data.salt, [K.ITER]: String(iter), [K.CHK]: canario, [K.LOG]: registro });
+          return true;
+        });
+        if (!escrito) return;
+        localStorage.removeItem(K.DRAFT);
+      } catch { showToast('No se pudo importar. Tu bóveda sigue como estaba.', '#ef4444'); return; }
+      ck = k; vistoV = data.vaults; vistoSal = data.salt; logCache = []; localStorage.removeItem(K.FAIL);
+      pendingImport = null;
+      av = 'personal'; await loadVaults(); av = Object.keys(vaults)[0] || 'personal'; entries = getE();
+      buildVSW(); renderList(); updateStats(); buildFilters(); renderAlerts();
+      document.getElementById('scount').textContent = entries.length;
+      closeModal(); showToast('Backup importado correctamente');
+      addLog('Backup importado', 'Datos restaurados desde archivo', 'bi-upload', '#10b981');
     }
 
     const CH = { upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', lower: 'abcdefghijklmnopqrstuvwxyz', numbers: '0123456789', symbols: '!@#$%^&*()-_=+[]{}|;:,.<>?' };
@@ -1999,15 +2356,20 @@
       if (ch.noambig) pool = pool.replace(/[0Ol1I]/g, '');
       if (!pool) { showToast('Seleccioná al menos un tipo', '#f59e0b'); return; }
       const len = parseInt(document.getElementById('gen-len').value);
-      const rnd = new Uint32Array(len); crypto.getRandomValues(rnd);
-      let p = ''; for (let i = 0; i < len; i++) p += pool[rnd[i] % pool.length];
+      // Rechazo de muestras para evitar el sesgo del operador módulo.
+      const N = pool.length, limit = Math.floor(0x100000000 / N) * N;
+      let p = ''; const buf = new Uint32Array(64);
+      while (p.length < len) {
+        crypto.getRandomValues(buf);
+        for (let i = 0; i < buf.length && p.length < len; i++) if (buf[i] < limit) p += pool[buf[i] % N];
+      }
       lastGen = p; document.getElementById('gen-pass').textContent = p;
       showStr(p, 'gen-sw', 'gen-sf', 'gen-st');
     }
     function autoGen() { if (lastGen) generate(); }
     function updateLen() { document.getElementById('gen-len-v').textContent = document.getElementById('gen-len').value; }
     function toggleChip(el) { el.classList.toggle('on'); autoGen(); }
-    function copyGen() { if (!lastGen) { showToast('Generá primero', '#f59e0b'); return; } navigator.clipboard.writeText(lastGen); showToast('Contraseña copiada'); }
+    function copyGen() { if (!lastGen) { showToast('Generá primero', '#f59e0b'); return; } genCopiada = lastGen; copyToClip(lastGen, 'Contraseña copiada'); }
     function useInAdd() { if (!lastGen) generate(); switchTab('add'); document.getElementById('f-pass').value = lastGen; showStr(lastGen, 'f-sw', 'f-sf', 'f-st'); }
     function fillFromGen() { switchTab('gen'); generate(); }
 
@@ -2024,14 +2386,17 @@
       const s = calcStr(val); w.style.display = 'block'; f.style.cssText = `width:${s.pct}%;background:${s.color}`; t.textContent = s.label; t.style.color = s.color;
     }
 
+    // Cambia cada vez que se abre o cierra un diálogo: así «Cancelar» frena de verdad.
+    let turnoModal = 0;
     function openModal(title, sub, body, actions) {
+      turnoModal++;
       document.getElementById('m-title').innerHTML = title;
       document.getElementById('m-sub').innerHTML = sub;
       document.getElementById('m-body').innerHTML = body;
       document.getElementById('m-actions').innerHTML = actions.map(a => `<button class="btn ${a.cls}" onclick="${a.fn}">${a.lbl}</button>`).join('');
       document.getElementById('modal').classList.add('open');
     }
-    function closeModal() { document.getElementById('modal').classList.remove('open'); }
+    function closeModal() { turnoModal++; document.getElementById('modal').classList.remove('open'); }
     document.getElementById('modal').addEventListener('click', e => { if (e.target === document.getElementById('modal')) closeModal(); });
 
     function tv(id, btn) { const el = document.getElementById(id); if (!el) return; const ip = el.type === 'password'; el.type = ip ? 'text' : 'password'; btn.innerHTML = ip ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>'; }
@@ -2041,6 +2406,13 @@
       const t = document.getElementById('toast'); t.style.background = color || 'var(--green)'; t.style.color = color ? '#fff' : '#022c1e';
       t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600);
     }
+
+    // Bloqueo al minimizar/cambiar de pestaña por más de 60s.
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); guardarBorrador(); }
+      else if (ck && hiddenAt && Date.now() - hiddenAt > 60000) { lockVault(); showToast('Bloqueado por inactividad', '#f59e0b'); }
+    });
 
     generate();
     init();

@@ -1,0 +1,4 @@
+.claude/
+.superpowers/
+*.vault
+node_modules/

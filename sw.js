@@ -1,18 +1,19 @@
-const CACHE = 'obsidian-v2';
+const CACHE = 'obsidian-v4';
+
+// Solo assets propios. Los recursos de terceros (CDN/fuentes) NO se cachean acá:
+// si el CDN devolviera algo comprometido, quedaría persistido en el dispositivo.
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg',
-  'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css',
-  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap'
+  './icon.svg'
 ];
 
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
       .then(c => c.addAll(ASSETS))
-      .catch(() => {})
+      .catch(() => { })
   );
   self.skipWaiting();
 });
@@ -27,17 +28,32 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  const req = e.request;
+
+  // Nunca interceptar métodos que mutan estado.
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+
+  // Solo mismo origen. Antes se cacheaba cualquier respuesta 200, incluidas las de
+  // terceros, y el fallback devolvía './' ante cualquier error de red.
+  if (url.origin !== self.location.origin) return;
+
   e.respondWith(
-    caches.match(e.request)
-      .then(r => r || fetch(e.request)
-        .then(response => {
-          if (response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE).then(c => c.put(e.request, clone));
-          }
-          return response;
-        })
-        .catch(() => caches.match('./'))
-      )
+    caches.match(req).then(hit => {
+      if (hit) return hit;
+      return fetch(req).then(res => {
+        // 'basic' = mismo origen y no opaca. Evita persistir respuestas opacas o de error.
+        if (res && res.status === 200 && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(req, clone)).catch(() => { });
+        }
+        return res;
+      }).catch(() => {
+        // Fallback solo para navegación, no para cualquier request.
+        if (req.mode === 'navigate') return caches.match('./index.html');
+        return Response.error();
+      });
+    })
   );
 });

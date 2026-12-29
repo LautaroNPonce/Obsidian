@@ -30,7 +30,7 @@ Tus credenciales nunca salen de tu navegador, y la contraseña maestra vive solo
 
 OBSIDIAN es un gestor de contraseñas que corre entero en el navegador. Guardás tus credenciales, generás contraseñas fuertes y las tenés siempre a mano —en el celular o en la compu— sin cuenta, sin registro y sin cuota mensual. Se instala como app (PWA) y, una vez cargada, funciona sin conexión.
 
-Lo que lo distingue: **todo se cifra localmente con AES-256-GCM y la contraseña maestra no se guarda en ningún lado.** No hay servidor que hackear porque no hay servidor. Es un modelo de conocimiento cero real: sin la maestra, los datos son ruido —sin la maestra, solo tu código de recuperación puede abrirlos.
+Lo que lo distingue: **todo se cifra localmente con AES-256-GCM y la contraseña maestra no se guarda en ningún lado.** No hay servidor que hackear porque no hay servidor. Es un modelo de conocimiento cero real: sin la maestra, los datos son ruido. Si la olvidás, solo tu código de recuperación puede abrirlos.
 
 ### Funciona
 

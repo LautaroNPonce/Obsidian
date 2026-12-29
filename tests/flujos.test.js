@@ -261,6 +261,8 @@ test('con la app en segundo plano la espera antes de cifrar igual termina', asyn
   const app = await cargarApp();
   // Oculta, el navegador deja de dibujar: requestAnimationFrame no llama nunca.
   app.run('globalThis.requestAnimationFrame = () => {}');
+  // El entorno de pruebas no corre temporizadores; acá hace falta que corran.
+  app.run('globalThis.setTimeout = f => { Promise.resolve().then(f); return 1; }');
   const llego = await Promise.race([
     app.run('ceder()').then(() => 'sigue'),
     new Promise(r => setTimeout(() => r('colgada'), 2000)),

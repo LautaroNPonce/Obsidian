@@ -1,9 +1,12 @@
 // Cambiar de pantalla y mostrar u ocultar contraseñas escritas.
 
 export function showS(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); const el = document.getElementById(id); if (el) el.classList.add('active'); }
-// Deja pintar «Cifrando…» antes de la cuenta lenta de la clave.
+// Deja pintar «Cifrando…» antes de la cuenta lenta de la clave. Con la app en
+// segundo plano el navegador no dibuja: el tope evita quedar esperando.
 export const ceder = () => new Promise(r => {
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(r)); else r();
+  if (typeof requestAnimationFrame !== 'function') return r();
+  const tope = setTimeout(r, 100);
+  requestAnimationFrame(() => { clearTimeout(tope); setTimeout(r); });
 });
 // Nada de lo escrito para entrar, ni los códigos, queda en la página.
 export function vaciarCamposDeAcceso() {

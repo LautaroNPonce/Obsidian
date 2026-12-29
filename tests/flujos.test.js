@@ -256,3 +256,14 @@ test('si la versión anterior importó encima, su clave todavía abre', async ()
   await nueva.fijarClave(NUEVA);
   assert.equal(sitios(nueva), 'Importado');
 });
+
+test('con la app en segundo plano la espera antes de cifrar igual termina', async () => {
+  const app = await cargarApp();
+  // Oculta, el navegador deja de dibujar: requestAnimationFrame no llama nunca.
+  app.run('globalThis.requestAnimationFrame = () => {}');
+  const llego = await Promise.race([
+    app.run('ceder()').then(() => 'sigue'),
+    new Promise(r => setTimeout(() => r('colgada'), 2000)),
+  ]);
+  assert.equal(llego, 'sigue');
+});

@@ -1,4 +1,5 @@
 docs/
 tests/
-AUDITORIA-SEGURIDAD.md
+landing/
 README.md
+package.json

@@ -299,7 +299,7 @@ test('si la versión publicada importa un backup después de migrar, la nueva lo
 test('bloquear mientras se calcula la clave nueva no escribe nada', async () => {
   const app = await conBoveda();
   const antes = app.storage.copia();
-  app.run('const derivar = deriveKey; deriveKey = async (...a) => { const r = await derivar(...a); lockVault(); return r; }');
+  app.ganchos.despuesDeDerivar = () => app.run('lockVault()');
   await app.cambiarClave(NUEVA);
   for (const k of ['vlt_v6', 'vlt_s6', 'vlt_k6']) assert.equal(app.storage.getItem(k), antes.get(k), k);
 });
@@ -324,5 +324,10 @@ test('al pasar a segundo plano se guarda el borrador, y vuelve en modo edición'
   app.run('editId = null');
   await app.run('recuperarBorrador()');
   assert.equal(app.run('editId'), id);
-  assert.ok(app.html.includes('hiddenAt = Date.now(); guardarBorrador();'));
+  // Y lo dispara de verdad el paso a segundo plano.
+  app.storage.removeItem('vlt_d6');
+  app.run('document.hidden = true');
+  app.emitir('visibilitychange', {});
+  await app.asentar();
+  assert.ok(app.storage.getItem('vlt_d6'));
 });

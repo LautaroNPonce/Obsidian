@@ -1,0 +1,176 @@
+.fgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fg {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fg.full {
+  grid-column: 1/-1;
+}
+
+.flbl {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+}
+
+.finp {
+  background: var(--input);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+.finp:focus {
+  border-color: var(--accent);
+}
+
+.finp::placeholder {
+  color: var(--muted);
+}
+
+select.finp option {
+  background: var(--card);
+}
+
+.prow {
+  display: flex;
+  gap: 8px;
+}
+
+.prow .finp {
+  flex: 1;
+}
+
+.btn {
+  background: var(--accent);
+  border: none;
+  border-radius: var(--r);
+  padding: 10px 16px;
+  color: #fff;
+  font-family: var(--font);
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition: all 0.2s;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn:hover {
+  opacity: 0.87;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn.sec {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+}
+
+.btn.grn {
+  background: var(--green);
+  color: #022c1e;
+}
+
+.btn.red {
+  background: var(--red);
+}
+
+.btn.amb {
+  background: var(--amber);
+  color: #1a0e00;
+}
+
+.btn.blu {
+  background: var(--blue);
+}
+
+.gdisp {
+  background: var(--input);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gpass {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text);
+  letter-spacing: 0.06em;
+  word-break: break-all;
+  flex: 1;
+}
+
+.srow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.srow label {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 72px;
+  font-weight: 600;
+}
+
+.srow input[type=range] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+.sval {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  min-width: 28px;
+  text-align: right;
+  font-family: var(--mono);
+}
+
+.tchip {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-family: var(--font);
+  font-weight: 600;
+  user-select: none;
+  transition: all 0.2s;
+}
+
+.tchip.on {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  color: #fff;
+}

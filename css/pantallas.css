@@ -1,0 +1,43 @@
+@media(max-width:480px) {
+  .header {
+    padding: 10px 14px;
+    padding-top: calc(10px + var(--st));
+  }
+
+  .spill {
+    display: none;
+  }
+
+  .fgrid {
+    grid-template-columns: 1fr;
+  }
+
+  .fg.full {
+    grid-column: 1;
+  }
+
+  .panel {
+    padding: 14px;
+    padding-bottom: calc(14px + var(--sb));
+  }
+
+  .euser {
+    max-width: 110px;
+  }
+}
+
+@media(min-width:768px) {
+  .panel {
+    max-width: 740px;
+    margin: 0 auto;
+  }
+
+  .header {
+    padding: 14px 32px;
+    padding-top: calc(14px + var(--st));
+  }
+
+  .tabs {
+    padding: 0 32px;
+  }
+}

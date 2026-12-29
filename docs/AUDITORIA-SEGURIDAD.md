@@ -1,5 +1,7 @@
 # Auditoría de seguridad — OBSIDIAN Password Manager
 
+> Escrita cuando todo estaba en `index.html`. Hoy el código está en `js/`, así que las referencias a líneas son históricas.
+
 **Fecha:** 24 de julio de 2026
 **Alcance:** `index.html`, `sw.js`, `manifest.json`, `icon.svg`, `terminal-site.html`, `README.md`
 **Metodología:** revisión manual de código (SAST), modelado de amenazas, y pruebas funcionales sobre las correcciones.

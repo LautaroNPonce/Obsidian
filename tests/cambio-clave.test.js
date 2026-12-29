@@ -21,8 +21,10 @@ test('volver durante el cambio de clave conserva el modo', async () => {
 
 test('el botón Volver usa volverAlPaso1', async () => {
   const app = await cargarApp();
-  assert.ok(app.html.includes('onclick="volverAlPaso1()"'));
-  assert.ok(!app.html.includes("setupMode='new';showS"));
+  assert.ok(app.html.includes('data-accion="volver-paso-1"'));
+  app.run("setupMode = 'change-master'");
+  app.emitir('click', { accion: 'volver-paso-1' });
+  assert.equal(app.run('setupMode'), 'change-master');
 });
 
 test('la instalación nunca pisa una bóveda existente', async () => {

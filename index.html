@@ -11,7 +11,7 @@
   <title>OBSIDIAN</title>
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'none';
-    script-src 'self' 'unsafe-inline';
+    script-src 'self';
     style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com;
     font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com;
     img-src 'self' data:;
@@ -20,1257 +20,27 @@
     worker-src 'self';
     base-uri 'none';
     form-action 'none';
-    object-src 'none';
-    frame-ancestors 'none'">
+    object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet">
-  <style>
-    :root {
-      --bg: #09090f;
-      --surface: #12131d;
-      --card: #1a1b28;
-      --border: rgba(255, 255, 255, 0.06);
-      --border2: rgba(255, 255, 255, 0.1);
-      --accent: #6366f1;
-      --accent2: #8b5cf6;
-      --accent-dim: rgba(99, 102, 241, 0.12);
-      --green: #10b981;
-      --red: #ef4444;
-      --amber: #f59e0b;
-      --blue: #3b82f6;
-      --text: #e2e4f0;
-      --text2: #a0a3b8;
-      --muted: #64657a;
-      --input: #1f2035;
-      --font: 'Plus Jakarta Sans', sans-serif;
-      --mono: 'JetBrains Mono', monospace;
-      --serif: 'Instrument Serif', serif;
-      --r: 12px;
-      --rl: 16px;
-      --rxl: 22px;
-      --st: env(safe-area-inset-top, 0px);
-      --sb: env(safe-area-inset-bottom, 0px);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html,
-    body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font);
-      overflow-x: hidden;
-    }
-
-    ::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--border2);
-      border-radius: 4px;
-    }
-
-    .screen {
-      display: none;
-      min-height: 100vh;
-      min-height: 100dvh;
-      flex-direction: column;
-    }
-
-    .screen.active {
-      display: flex;
-    }
-
-    .auth-wrap {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 24px;
-      padding-top: calc(48px + var(--st));
-      background: radial-gradient(ellipse at 50% -5%, #1e1f45 0%, var(--bg) 65%);
-    }
-
-    .auth-logo {
-      width: 88px;
-      height: 88px;
-      border-radius: var(--rxl);
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 24px;
-      box-shadow: 0 0 50px rgba(99, 102, 241, 0.25);
-    }
-
-    .auth-logo i {
-      font-size: 40px;
-      color: #fff;
-    }
-
-    .auth-badge {
-      font-size: 11px;
-      color: var(--accent);
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-      margin-bottom: 8px;
-      font-weight: 700;
-    }
-
-    .auth-title {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--text);
-      margin-bottom: 8px;
-      letter-spacing: -0.03em;
-      text-align: center;
-      font-family: var(--serif);
-      font-style: italic;
-    }
-
-    .auth-sub {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 32px;
-      text-align: center;
-      line-height: 1.65;
-      max-width: 310px;
-    }
-
-    .auth-wrap .master-wrap {
-      width: 100%;
-      max-width: 360px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .irow {
-      display: flex;
-      gap: 8px;
-    }
-
-    .minp {
-      flex: 1;
-      background: var(--input);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      padding: 14px 16px;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 15px;
-      outline: none;
-      transition: border-color 0.2s;
-      letter-spacing: 0.03em;
-    }
-
-    .minp:focus {
-      border-color: var(--accent);
-    }
-
-    .minp::placeholder {
-      color: var(--muted);
-      font-family: var(--font);
-      letter-spacing: 0;
-      font-size: 14px;
-    }
-
-    .vbtn {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      width: 50px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 17px;
-      transition: all 0.2s;
-      flex-shrink: 0;
-    }
-
-    .vbtn:hover {
-      color: var(--text);
-      border-color: var(--accent);
-    }
-
-    .abtn {
-      width: 100%;
-      background: var(--accent);
-      border: none;
-      border-radius: var(--r);
-      padding: 14px;
-      color: #fff;
-      font-family: var(--font);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .abtn:hover {
-      opacity: 0.87;
-    }
-
-    .abtn:active {
-      transform: scale(0.98);
-    }
-
-    .abtn.sec {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      color: var(--text2);
-    }
-
-    .auth-err {
-      color: var(--red);
-      font-size: 12px;
-      margin-top: 12px;
-      min-height: 18px;
-      text-align: center;
-      font-family: var(--mono);
-    }
-
-    .sw {
-      display: none;
-    }
-
-    .sl {
-      font-size: 11px;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 4px;
-      font-family: var(--mono);
-    }
-
-    .sb {
-      height: 3px;
-      border-radius: 3px;
-      background: var(--input);
-      overflow: hidden;
-    }
-
-    .sf {
-      height: 100%;
-      border-radius: 3px;
-      transition: width 0.35s, background 0.35s;
-    }
-
-    .header {
-      background: linear-gradient(135deg, #13152a, #0b0c18);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
-      padding-top: calc(12px + var(--st));
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .logo-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .logo-icon i {
-      font-size: 16px;
-      color: #fff;
-    }
-
-    .logo-name {
-      font-size: 17px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      font-family: var(--font);
-    }
-
-    .logo-vault {
-      font-size: 11px;
-      color: var(--accent);
-      font-weight: 600;
-      margin-top: 1px;
-      font-family: var(--mono);
-      letter-spacing: 0.06em;
-    }
-
-    .hdr-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .spill {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 4px 10px;
-      font-size: 11px;
-      color: var(--muted);
-      font-family: var(--mono);
-      letter-spacing: 0.04em;
-    }
-
-    .spill span {
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    .cdown {
-      font-size: 11px;
-      color: var(--amber);
-      font-family: var(--mono);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .hbtn {
-      background: var(--input);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 12px;
-      color: var(--muted);
-      font-size: 12px;
-      font-family: var(--font);
-      cursor: pointer;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-weight: 600;
-    }
-
-    .hbtn:hover {
-      color: var(--red);
-      border-color: var(--red);
-    }
-
-    .tabs {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding: 0 4px;
-      flex-shrink: 0;
-    }
-
-    .tabs::-webkit-scrollbar {
-      display: none;
-    }
-
-    .tab {
-      padding: 11px 14px;
-      font-size: 11px;
-      font-family: var(--font);
-      font-weight: 700;
-      color: var(--muted);
-      cursor: pointer;
-      border: none;
-      background: none;
-      border-bottom: 2px solid transparent;
-      transition: all 0.2s;
-      white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-      letter-spacing: 0.02em;
-    }
-
-    .tab i {
-      font-size: 13px;
-    }
-
-    .tab.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
-
-    .tab:hover:not(.active) {
-      color: var(--text);
-    }
-
-    .tbadge {
-      background: var(--red);
-      color: #fff;
-      border-radius: 20px;
-      font-size: 10px;
-      padding: 1px 5px;
-      font-family: var(--mono);
-    }
-
-    .panel-wrap {
-      flex: 1;
-      overflow-y: auto;
-    }
-
-    .panel {
-      display: none;
-      padding: 18px 20px;
-      padding-bottom: calc(18px + var(--sb));
-    }
-
-    .panel.active {
-      display: block;
-    }
-
-    .stitle {
-      text-transform: none;
-      letter-spacing: -0.01em;
-      color: var(--text2);
-      margin-bottom: 12px;
-      font-weight: 700;
-      font-family: var(--serif);
-      font-style: italic;
-      font-size: 15px;
-    }
-
-    .cbadge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.2);
-      border-radius: 20px;
-      padding: 4px 12px;
-      font-size: 11px;
-      color: var(--green);
-      font-weight: 600;
-      margin-bottom: 14px;
-    }
-
-    .vsw {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 14px;
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      padding: 10px 14px;
-    }
-
-    .vsw select {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 13px;
-      font-weight: 600;
-      outline: none;
-      cursor: pointer;
-    }
-
-    .vsw select option {
-      background: var(--card);
-    }
-
-    .vsw i {
-      color: var(--accent);
-      font-size: 16px;
-      flex-shrink: 0;
-    }
-
-    .swrap {
-      position: relative;
-      margin-bottom: 12px;
-    }
-
-    .swrap i {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--muted);
-      font-size: 14px;
-      pointer-events: none;
-    }
-
-    .sinp2 {
-      width: 100%;
-      background: var(--input);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      padding: 10px 14px 10px 36px;
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 13px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-
-    .sinp2:focus {
-      border-color: var(--accent);
-    }
-
-    .sinp2::placeholder {
-      color: var(--muted);
-    }
-
-    .frow {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 14px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-bottom: 2px;
-    }
-
-    .frow::-webkit-scrollbar {
-      display: none;
-    }
-
-    .fchip {
-      padding: 5px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--muted);
-      font-family: var(--font);
-      font-weight: 600;
-      transition: all 0.2s;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .fchip.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .elist {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .ecard {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      padding: 12px 14px;
-      transition: border-color 0.2s;
-    }
-
-    .ecard:hover {
-      border-color: rgba(99, 102, 241, 0.3);
-    }
-
-    .ecard.wr {
-      border-color: rgba(239, 68, 68, 0.3);
-      background: rgba(239, 68, 68, 0.03);
-    }
-
-    .ecard.wo {
-      border-color: rgba(245, 158, 11, 0.3);
-      background: rgba(245, 158, 11, 0.03);
-    }
-
-    .etop {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .eico {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      font-weight: 800;
-      flex-shrink: 0;
-    }
-
-    .einf {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .esite {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      letter-spacing: -0.01em;
-    }
-
-    .emeta {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      margin-top: 3px;
-      flex-wrap: wrap;
-    }
-
-    .euser {
-      font-size: 11px;
-      color: var(--muted);
-      font-family: var(--mono);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 150px;
-    }
-
-    .ecat {
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 8px;
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-
-    .wtag {
-      font-size: 10px;
-      padding: 2px 7px;
-      border-radius: 8px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      flex-shrink: 0;
-    }
-
-    .wtag.r {
-      background: rgba(239, 68, 68, 0.15);
-      color: var(--red);
-    }
-
-    .wtag.o {
-      background: rgba(245, 158, 11, 0.15);
-      color: var(--amber);
-    }
-
-    .eurl {
-      font-size: 11px;
-      color: var(--accent);
-      font-family: var(--mono);
-      margin-top: 3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      cursor: pointer;
-      text-decoration: underline;
-    }
-
-    .epass-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      margin-top: 10px;
-    }
-
-    .epass {
-      font-family: var(--mono);
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      color: var(--muted);
-      background: var(--input);
-      border-radius: 7px;
-      padding: 5px 10px;
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .epass.vis {
-      color: var(--text);
-      letter-spacing: 0.04em;
-    }
-
-    .ibtn {
-      background: var(--input);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      width: 32px;
-      height: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 14px;
-      transition: all 0.2s;
-      flex-shrink: 0;
-    }
-
-    .ibtn:hover {
-      color: var(--text);
-      border-color: var(--accent);
-    }
-
-    .ibtn.edit:hover {
-      color: var(--amber);
-      border-color: var(--amber);
-    }
-
-    .ibtn.del:hover {
-      color: var(--red);
-      border-color: var(--red);
-    }
-
-    .empty {
-      text-align: center;
-      padding: 50px 20px;
-      color: var(--muted);
-    }
-
-    .empty i {
-      font-size: 44px;
-      margin-bottom: 14px;
-      display: block;
-    }
-
-    .empty p {
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .stw {
-      margin: 8px 0;
-    }
-
-    .stl {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 4px;
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--mono);
-    }
-
-    .stb {
-      height: 4px;
-      border-radius: 4px;
-      background: var(--input);
-      overflow: hidden;
-    }
-
-    .stf {
-      height: 100%;
-      border-radius: 4px;
-      transition: width 0.4s, background 0.4s;
-    }
-
-    .fgrid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .fg {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .fg.full {
-      grid-column: 1/-1;
-    }
-
-    .flbl {
-      font-size: 10px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      font-weight: 700;
-    }
-
-    .finp {
-      background: var(--input);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      padding: 10px 12px;
-      color: var(--text);
-      font-family: var(--font);
-      font-size: 13px;
-      outline: none;
-      transition: border-color 0.2s;
-      width: 100%;
-    }
-
-    .finp:focus {
-      border-color: var(--accent);
-    }
-
-    .finp::placeholder {
-      color: var(--muted);
-    }
-
-    select.finp option {
-      background: var(--card);
-    }
-
-    .prow {
-      display: flex;
-      gap: 8px;
-    }
-
-    .prow .finp {
-      flex: 1;
-    }
-
-    .btn {
-      background: var(--accent);
-      border: none;
-      border-radius: var(--r);
-      padding: 10px 16px;
-      color: #fff;
-      font-family: var(--font);
-      font-size: 12px;
-      cursor: pointer;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      transition: all 0.2s;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-
-    .btn:hover {
-      opacity: 0.87;
-    }
-
-    .btn:active {
-      transform: scale(0.97);
-    }
-
-    .btn.sec {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      color: var(--text);
-    }
-
-    .btn.grn {
-      background: var(--green);
-      color: #022c1e;
-    }
-
-    .btn.red {
-      background: var(--red);
-    }
-
-    .btn.amb {
-      background: var(--amber);
-      color: #1a0e00;
-    }
-
-    .btn.blu {
-      background: var(--blue);
-    }
-
-    .gdisp {
-      background: var(--input);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      padding: 16px;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .gpass {
-      font-family: var(--mono);
-      font-size: 14px;
-      color: var(--text);
-      letter-spacing: 0.06em;
-      word-break: break-all;
-      flex: 1;
-    }
-
-    .srow {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 4px;
-    }
-
-    .srow label {
-      font-size: 12px;
-      color: var(--muted);
-      min-width: 72px;
-      font-weight: 600;
-    }
-
-    .srow input[type=range] {
-      flex: 1;
-      accent-color: var(--accent);
-    }
-
-    .sval {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--accent);
-      min-width: 28px;
-      text-align: right;
-      font-family: var(--mono);
-    }
-
-    .tchip {
-      padding: 5px 12px;
-      border-radius: 20px;
-      font-size: 11px;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--muted);
-      font-family: var(--font);
-      font-weight: 600;
-      user-select: none;
-      transition: all 0.2s;
-    }
-
-    .tchip.on {
-      background: var(--accent2);
-      border-color: var(--accent2);
-      color: #fff;
-    }
-
-    .alert-c {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--r);
-      padding: 14px;
-      margin-bottom: 8px;
-    }
-
-    .alert-c.danger {
-      border-color: rgba(239, 68, 68, 0.35);
-      background: rgba(239, 68, 68, 0.04);
-    }
-
-    .alert-c.warn {
-      border-color: rgba(245, 158, 11, 0.35);
-      background: rgba(245, 158, 11, 0.04);
-    }
-
-    .alert-hdr {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .alert-hdr i {
-      font-size: 15px;
-    }
-
-    .alert-hdr span {
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .alert-body {
-      font-size: 12px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
-
-    .log-e {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .log-e:last-child {
-      border-bottom: none;
-    }
-
-    .log-ico {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      flex-shrink: 0;
-    }
-
-    .log-txt {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .log-act {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .log-det {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-      font-family: var(--mono);
-    }
-
-    .log-t {
-      font-size: 10px;
-      color: var(--muted);
-      font-family: var(--mono);
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-
-    .sblk {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--rl);
-      padding: 4px 16px;
-      margin-bottom: 14px;
-    }
-
-    .sr {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 13px 0;
-      border-bottom: 1px solid var(--border);
-      gap: 12px;
-    }
-
-    .sr:last-child {
-      border-bottom: none;
-    }
-
-    .sr-info p {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .sr-info span {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-      display: block;
-    }
-
-    .numinp {
-      background: var(--input);
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 13px;
-      outline: none;
-      width: 68px;
-      text-align: center;
-    }
-
-    .numinp:focus {
-      border-color: var(--accent);
-    }
-
-    .mov {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      z-index: 2000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      backdrop-filter: blur(6px);
-    }
-
-    .mov.open {
-      display: flex;
-    }
-
-    .mbox {
-      background: var(--card);
-      border: 1.5px solid var(--border);
-      border-radius: var(--rxl);
-      padding: 26px;
-      width: 100%;
-      max-width: 400px;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    .mtitle {
-      font-size: 20px;
-      font-weight: 700;
-      margin-bottom: 6px;
-      font-family: var(--serif);
-      font-style: italic;
-      letter-spacing: -0.01em;
-    }
-
-    .msub {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 16px;
-      line-height: 1.6;
-    }
-
-    .mactions {
-      display: flex;
-      gap: 8px;
-      margin-top: 18px;
-      flex-wrap: wrap;
-    }
-
-    .mactions .btn {
-      flex: 1;
-    }
-
-    #toast {
-      position: fixed;
-      bottom: calc(20px + var(--sb));
-      right: 16px;
-      left: 16px;
-      max-width: 360px;
-      margin: 0 auto;
-      z-index: 3000;
-      background: var(--green);
-      color: #022c1e;
-      padding: 12px 18px;
-      border-radius: var(--r);
-      font-size: 13px;
-      font-weight: 700;
-      font-family: var(--font);
-      opacity: 0;
-      transition: opacity 0.3s, transform 0.3s;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transform: translateY(8px);
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    @media(max-width:480px) {
-      .header {
-        padding: 10px 14px;
-        padding-top: calc(10px + var(--st));
-      }
-
-      .spill {
-        display: none;
-      }
-
-      .fgrid {
-        grid-template-columns: 1fr;
-      }
-
-      .fg.full {
-        grid-column: 1;
-      }
-
-      .panel {
-        padding: 14px;
-        padding-bottom: calc(14px + var(--sb));
-      }
-
-      .euser {
-        max-width: 110px;
-      }
-    }
-
-    @media(min-width:768px) {
-      .panel {
-        max-width: 740px;
-        margin: 0 auto;
-      }
-
-      .header {
-        padding: 14px 32px;
-        padding-top: calc(14px + var(--st));
-      }
-
-      .tabs {
-        padding: 0 32px;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/acceso.css">
+  <link rel="stylesheet" href="css/principal.css">
+  <link rel="stylesheet" href="css/boveda.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paneles.css">
+  <link rel="stylesheet" href="css/dialogos.css">
+  <link rel="stylesheet" href="css/pantallas.css">
 
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="description" content="Gestor de contraseñas seguro con cifrado AES-256-GCM y PBKDF2. 100% local, sin servidores.">
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => { });
-      });
-    }
-
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault();
-      deferredPrompt = e;
-      const btn = document.getElementById('install-btn');
-      if (btn) btn.style.display = 'flex';
-    });
-    window.addEventListener('appinstalled', () => {
-      const btn = document.getElementById('install-btn');
-      if (btn) btn.style.display = 'none';
-    });
-    function installApp() {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
-      }
-    }
-  </script>
 </head>
 
 <body>
@@ -1284,9 +54,8 @@
         caracteres. Nunca se almacena.</div>
       <div class="master-wrap">
         <div class="irow">
-          <input class="minp" id="sm-inp" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra..." oninput="smStr()"
-            onkeydown="if(event.key==='Enter')smNext()">
-          <button class="vbtn" onclick="tv('sm-inp',this)"><i class="bi bi-eye"></i></button>
+          <input class="minp" id="sm-inp" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra..." data-input="fortaleza-maestra" data-enter="paso-1">
+          <button class="vbtn" data-accion="ver" data-para="sm-inp"><i class="bi bi-eye"></i></button>
         </div>
         <div class="sw" id="sm-sw">
           <div class="sl"><span>Fortaleza</span><span id="sm-sl"></span></div>
@@ -1294,7 +63,7 @@
             <div class="sf" id="sm-sf"></div>
           </div>
         </div>
-        <button class="abtn" onclick="smNext()"><i class="bi bi-arrow-right-circle"></i> Continuar</button>
+        <button class="abtn" data-accion="paso-1"><i class="bi bi-arrow-right-circle"></i> Continuar</button>
       </div>
       <div class="auth-err" id="sm-err"></div>
     </div>
@@ -1309,12 +78,12 @@
       <div class="master-wrap">
         <div class="irow">
           <input class="minp" id="sc-inp" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Repetí la contraseña..."
-            onkeydown="if(event.key==='Enter')scNext()">
-          <button class="vbtn" onclick="tv('sc-inp',this)"><i class="bi bi-eye"></i></button>
+            data-enter="paso-2">
+          <button class="vbtn" data-accion="ver" data-para="sc-inp"><i class="bi bi-eye"></i></button>
         </div>
-        <button class="abtn" onclick="scNext()"><i class="bi bi-arrow-right-circle"></i> Confirmar y abrir
+        <button class="abtn" data-accion="paso-2"><i class="bi bi-arrow-right-circle"></i> Confirmar y abrir
           vault</button>
-        <button class="abtn sec" onclick="volverAlPaso1()"><i class="bi bi-arrow-left"></i>
+        <button class="abtn sec" data-accion="volver-paso-1"><i class="bi bi-arrow-left"></i>
           Volver</button>
       </div>
       <div class="auth-err" id="sc-err"></div>
@@ -1329,13 +98,13 @@
       <div class="master-wrap">
         <div class="irow">
           <input class="minp" id="lock-inp" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra..."
-            onkeydown="if(event.key==='Enter')unlockMaster()">
-          <button class="vbtn" onclick="tv('lock-inp',this)"><i class="bi bi-eye"></i></button>
+            data-enter="desbloquear">
+          <button class="vbtn" data-accion="ver" data-para="lock-inp"><i class="bi bi-eye"></i></button>
         </div>
-        <button class="abtn" onclick="unlockMaster()"><i class="bi bi-unlock-fill"></i> Desbloquear vault</button>
+        <button class="abtn" data-accion="desbloquear"><i class="bi bi-unlock-fill"></i> Desbloquear vault</button>
       </div>
       <div class="auth-err" id="lock-err"></div>
-      <button id="install-btn" onclick="installApp()"
+      <button id="install-btn" data-accion="instalar"
         style="display:none;margin-top:20px;background:rgba(99,102,241,0.15);border:1.5px solid rgba(99,102,241,0.3);border-radius:12px;padding:10px 20px;color:#818cf8;font-family:var(--font);font-size:13px;font-weight:700;cursor:pointer;align-items:center;gap:8px;"><i
           class="bi bi-download"></i> Instalar como app</button>
     </div>
@@ -1354,18 +123,18 @@
         <div class="spill">Total: <span id="stat-total">0</span></div>
         <div class="spill">Seguras: <span id="stat-strong">0</span></div>
         <div class="cdown"><i class="bi bi-hourglass-split"></i><span id="cdown">--:--</span></div>
-        <button class="hbtn" onclick="lockVault()"><i class="bi bi-lock"></i> Bloquear</button>
+        <button class="hbtn" data-accion="bloquear"><i class="bi bi-lock"></i> Bloquear</button>
       </div>
     </div>
 
     <div class="tabs">
-      <button class="tab active" onclick="switchTab('vault')"><i class="bi bi-safe2"></i> Bóveda</button>
-      <button class="tab" onclick="switchTab('alerts')"><i class="bi bi-exclamation-triangle"></i> Alertas <span
+      <button class="tab active" data-accion="pestana" data-pestana="vault"><i class="bi bi-safe2"></i> Bóveda</button>
+      <button class="tab" data-accion="pestana" data-pestana="alerts"><i class="bi bi-exclamation-triangle"></i> Alertas <span
           class="tbadge" id="ab" style="display:none">0</span></button>
-      <button class="tab" onclick="switchTab('add')"><i class="bi bi-plus-circle"></i> Agregar</button>
-      <button class="tab" onclick="switchTab('gen')"><i class="bi bi-lightning-charge"></i> Generador</button>
-      <button class="tab" onclick="switchTab('log')"><i class="bi bi-journal-text"></i> Actividad</button>
-      <button class="tab" onclick="switchTab('settings')"><i class="bi bi-gear"></i> Ajustes</button>
+      <button class="tab" data-accion="pestana" data-pestana="add"><i class="bi bi-plus-circle"></i> Agregar</button>
+      <button class="tab" data-accion="pestana" data-pestana="gen"><i class="bi bi-lightning-charge"></i> Generador</button>
+      <button class="tab" data-accion="pestana" data-pestana="log"><i class="bi bi-journal-text"></i> Actividad</button>
+      <button class="tab" data-accion="pestana" data-pestana="settings"><i class="bi bi-gear"></i> Ajustes</button>
     </div>
 
     <div class="panel-wrap">
@@ -1374,14 +143,14 @@
         <div class="cbadge"><i class="bi bi-shield-lock"></i> AES-256-GCM · PBKDF2 · 310.000 iteraciones</div>
         <div class="vsw">
           <i class="bi bi-collection"></i>
-          <select id="vsw-dd" onchange="switchVault(this.value)"></select>
-          <button class="btn sec" style="padding:6px 10px;font-size:11px;flex-shrink:0" onclick="promptNewVault()"><i
+          <select id="vsw-dd" data-change="elegir-boveda"></select>
+          <button class="btn sec" style="padding:6px 10px;font-size:11px;flex-shrink:0" data-accion="nueva-boveda"><i
               class="bi bi-plus"></i> Nuevo</button>
         </div>
         <div class="swrap">
           <i class="bi bi-search"></i>
           <input class="sinp2" id="search" type="text" placeholder="Buscar sitio, usuario, URL..."
-            oninput="renderList()">
+            data-input="buscar">
         </div>
         <div class="frow" id="frow"></div>
         <div class="elist" id="elist"></div>
@@ -1416,10 +185,10 @@
             <span class="flbl">Contraseña</span>
             <div class="prow">
               <input class="finp" id="f-pass" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Ingresá o generá..."
-                oninput="showStr(this.value,'f-sw','f-sf','f-st')">
-              <button class="btn sec" onclick="tv('f-pass',this)" style="flex-shrink:0" title="Ver/ocultar"><i
+                data-input="fortaleza-entrada">
+              <button class="btn sec" data-accion="ver" data-para="f-pass" style="flex-shrink:0" title="Ver/ocultar"><i
                   class="bi bi-eye"></i></button>
-              <button class="btn sec" onclick="fillFromGen()" style="flex-shrink:0" title="Ir al generador"><i
+              <button class="btn sec" data-accion="rellenar-generada" style="flex-shrink:0" title="Ir al generador"><i
                   class="bi bi-lightning-charge"></i></button>
             </div>
             <div class="stw" id="f-sw" style="display:none">
@@ -1434,9 +203,9 @@
           <input type="hidden" id="f-eid" value="">
         </div>
         <div style="margin-top:14px;display:flex;gap:8px;">
-          <button class="btn grn" onclick="saveEntry()" style="flex:1"><i class="bi bi-floppy"></i> <span
+          <button class="btn grn" data-accion="guardar-entrada" style="flex:1"><i class="bi bi-floppy"></i> <span
               id="save-lbl">Guardar cifrada</span></button>
-          <button class="btn sec" onclick="cancelEdit()" title="Cancelar"><i class="bi bi-x-lg"></i></button>
+          <button class="btn sec" data-accion="cancelar-edicion" title="Cancelar"><i class="bi bi-x-lg"></i></button>
         </div>
       </div>
 
@@ -1444,7 +213,7 @@
         <p class="stitle">Generador de contraseñas</p>
         <div class="gdisp">
           <div class="gpass" id="gen-pass">Presioná generar</div>
-          <button class="ibtn" onclick="copyGen()"><i class="bi bi-clipboard"></i></button>
+          <button class="ibtn" data-accion="copiar-generada"><i class="bi bi-clipboard"></i></button>
         </div>
         <div id="gen-sw" style="margin-bottom:14px;display:none">
           <div class="stl"><span>Fortaleza</span><span id="gen-st"></span></div>
@@ -1455,30 +224,30 @@
         <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;">
           <div class="srow">
             <label>Longitud</label>
-            <input type="range" min="8" max="64" value="20" id="gen-len" oninput="updateLen();autoGen()">
+            <input type="range" min="8" max="64" value="20" id="gen-len" data-input="longitud">
             <div class="sval" id="gen-len-v">20</div>
           </div>
           <div>
             <p class="flbl" style="margin-bottom:8px">Incluir</p>
             <div style="display:flex;flex-wrap:wrap;gap:7px;">
-              <div class="tchip on" data-key="upper" onclick="toggleChip(this)">A-Z</div>
-              <div class="tchip on" data-key="lower" onclick="toggleChip(this)">a-z</div>
-              <div class="tchip on" data-key="numbers" onclick="toggleChip(this)">0-9</div>
-              <div class="tchip" data-key="symbols" onclick="toggleChip(this)">!@#</div>
-              <div class="tchip" data-key="noambig" onclick="toggleChip(this)">Sin ambiguos</div>
+              <div class="tchip on" data-key="upper" data-accion="chip">A-Z</div>
+              <div class="tchip on" data-key="lower" data-accion="chip">a-z</div>
+              <div class="tchip on" data-key="numbers" data-accion="chip">0-9</div>
+              <div class="tchip" data-key="symbols" data-accion="chip">!@#</div>
+              <div class="tchip" data-key="noambig" data-accion="chip">Sin ambiguos</div>
             </div>
           </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn" onclick="generate()" style="flex:1"><i class="bi bi-arrow-clockwise"></i> Generar</button>
-          <button class="btn grn" onclick="useInAdd()"><i class="bi bi-plus-circle"></i> Usar en Agregar</button>
+          <button class="btn" data-accion="generar" style="flex:1"><i class="bi bi-arrow-clockwise"></i> Generar</button>
+          <button class="btn grn" data-accion="usar-en-agregar"><i class="bi bi-plus-circle"></i> Usar en Agregar</button>
         </div>
       </div>
 
       <div class="panel" id="tab-log">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
           <p class="stitle" style="margin-bottom:0">Registro de actividad</p>
-          <button class="btn sec" style="padding:5px 10px;font-size:11px" onclick="clearLog()"><i
+          <button class="btn sec" style="padding:5px 10px;font-size:11px" data-accion="limpiar-registro"><i
               class="bi bi-trash3"></i> Limpiar</button>
         </div>
         <div id="log-list"></div>
@@ -1491,19 +260,19 @@
             <div class="sr-info">
               <p>Vault activo</p><span id="sv-name">—</span>
             </div>
-            <button class="btn sec" onclick="promptRenombrarVault()"><i class="bi bi-pencil"></i> Renombrar</button>
+            <button class="btn sec" data-accion="renombrar-boveda"><i class="bi bi-pencil"></i> Renombrar</button>
           </div>
           <div class="sr">
             <div class="sr-info">
               <p>Nuevo vault</p><span>Creá un vault separado (ej: Trabajo)</span>
             </div>
-            <button class="btn blu" onclick="promptNewVault()"><i class="bi bi-plus-circle"></i> Crear</button>
+            <button class="btn blu" data-accion="nueva-boveda"><i class="bi bi-plus-circle"></i> Crear</button>
           </div>
           <div class="sr">
             <div class="sr-info">
               <p>Eliminar vault</p><span>Elimina el vault activo y sus entradas</span>
             </div>
-            <button class="btn red" onclick="promptEliminarVault()"><i class="bi bi-trash3"></i> Eliminar</button>
+            <button class="btn red" data-accion="eliminar-boveda"><i class="bi bi-trash3"></i> Eliminar</button>
           </div>
         </div>
         <p class="stitle">Seguridad</p>
@@ -1512,13 +281,13 @@
             <div class="sr-info">
               <p>Cambiar contraseña maestra</p><span>Re-cifra todos los vaults</span>
             </div>
-            <button class="btn sec" onclick="startCambiarMaster()"><i class="bi bi-key"></i> Cambiar</button>
+            <button class="btn sec" data-accion="cambiar-maestra"><i class="bi bi-key"></i> Cambiar</button>
           </div>
           <div class="sr">
             <div class="sr-info">
               <p>Bloquear ahora</p><span>Cierra la sesión activa</span>
             </div>
-            <button class="btn red" onclick="lockVault()"><i class="bi bi-lock-fill"></i> Bloquear</button>
+            <button class="btn red" data-accion="bloquear"><i class="bi bi-lock-fill"></i> Bloquear</button>
           </div>
         </div>
         <p class="stitle">Auto-bloqueo</p>
@@ -1528,7 +297,7 @@
               <p>Tiempo de inactividad</p><span>Minutos sin uso para bloqueo automático</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
-              <input class="numinp" type="number" id="al-min" min="1" max="120" value="5" onchange="saveAL()">
+              <input class="numinp" type="number" id="al-min" min="1" max="120" value="5" data-change="auto-bloqueo">
               <span style="font-size:11px;color:var(--muted)">min</span>
             </div>
           </div>
@@ -1539,14 +308,14 @@
             <div class="sr-info">
               <p>Exportar backup cifrado</p><span>Descarga un archivo .vault de todos tus vaults</span>
             </div>
-            <button class="btn amb" onclick="exportBackup()"><i class="bi bi-download"></i> Exportar</button>
+            <button class="btn amb" data-accion="exportar"><i class="bi bi-download"></i> Exportar</button>
           </div>
           <div class="sr">
             <div class="sr-info">
               <p>Importar backup</p><span>Restaurar desde archivo .vault</span>
             </div>
             <label class="btn sec" style="cursor:pointer"><i class="bi bi-upload"></i> Importar<input type="file"
-                accept=".vault" style="display:none" onchange="importBackup(this)"></label>
+                accept=".vault" style="display:none" data-change="importar"></label>
           </div>
         </div>
         <p class="stitle">Datos</p>
@@ -1562,7 +331,7 @@
             <div class="sr-info">
               <p>Eliminar todo</p><span>Requiere contraseña maestra para confirmar</span>
             </div>
-            <button class="btn red" onclick="confirmLimpiarAll()"><i class="bi bi-trash3"></i> Eliminar todo</button>
+            <button class="btn red" data-accion="limpiar-todo"><i class="bi bi-trash3"></i> Eliminar todo</button>
           </div>
         </div>
       </div>
@@ -1579,858 +348,14 @@
     </div>
   </div>
 
+  <div id="aviso-version" hidden>
+    <span>Hay una versión nueva</span>
+    <button class="btn" id="aviso-actualizar">Actualizar</button>
+  </div>
+
   <div id="toast"><i class="bi bi-check-circle-fill"></i><span id="toast-msg"></span></div>
 
-  <script>
-    const K = { V: 'vlt_v6', SALT: 'vlt_s6', CFG: 'vlt_c6', LOG: 'vlt_l6', ITER: 'vlt_i6', CHK: 'vlt_k6', FAIL: 'vlt_f6', DRAFT: 'vlt_d6' };
-    let ck = null, vaults = {}, av = 'personal', entries = [], setupMode = 'new', masterTemp = '';
-    let lastGen = '', af = 'all', editId = null;
-    let alSecs = 300, idleSecs = 0, alTimer = null;
-    let pendingImport = null, logCache = [], clipTimer = null;
-
-    // ══ ESCAPE HTML — todo dato del usuario pasa por acá antes de innerHTML ══
-    const ESCMAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;', '=': '&#61;', '/': '&#47;' };
-    const esc = v => String(v ?? '').replace(/[&<>"'`=\/]/g, c => ESCMAP[c]);
-
-    // ══ base64 por chunks (evita stack overflow con vaults grandes) ══
-    function u8b64(u8) {
-      let out = ''; const CH = 0x8000;
-      for (let i = 0; i < u8.length; i += CH) out += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
-      return btoa(out);
-    }
-
-    // ══ Iteraciones PBKDF2 versionadas (migración transparente) ══
-    const ITER_ACTUAL = 600000, ITER_LEGACY = 310000;
-    function getIter() { const v = parseInt(localStorage.getItem(K.ITER), 10); return Number.isFinite(v) && v >= 100000 ? v : ITER_LEGACY; }
-
-    async function deriveKey(p, salt, iter) {
-      const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(p), { name: 'PBKDF2' }, false, ['deriveKey']);
-      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter || getIter(), hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    }
-    async function aenc(key, data) {
-      const iv = crypto.getRandomValues(new Uint8Array(12));
-      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(data)));
-      const b = new Uint8Array(12 + ct.byteLength); b.set(iv); b.set(new Uint8Array(ct), 12);
-      return u8b64(b);
-    }
-    async function adec(key, b64) {
-      const b = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12));
-      return JSON.parse(new TextDecoder().decode(pt));
-    }
-    const b64s = a => u8b64(a);
-    const fb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-
-    // Bóveda y sal tal como esta pestaña las leyó o escribió por última vez. Si el
-    // almacenamiento ya no coincide, otra pestaña lo cambió y no se pisa.
-    let vistoV = null, vistoSal = null;
-    function avisarCambioExterno() {
-      ck = null; // sin clave, lockVault no reescribe el registro de actividad
-      lockVault();
-      showToast('La bóveda cambió en otra ventana y no se guardó lo último. Volvé a desbloquear.', '#f59e0b');
-    }
-    // Las escrituras de la bóveda van de a una: ninguna trabaja sobre datos viejos.
-    let cola = Promise.resolve();
-    function enSerie(fn) { const r = cola.then(fn); cola = r.catch(() => { }); return r; }
-    function normalizar(d) { if (!d.personal) d.personal = { name: 'Personal', entries: [] }; return d; }
-    // Aplica un cambio sobre lo último guardado, también si lo guardó otra pestaña.
-    // `op` recibe la bóveda y puede devolver false para no hacer nada.
-    // Devuelve false si no se guardó.
-    function cambiarBoveda(op) {
-      return enSerie(async () => {
-        while (ck) {
-          const k = ck, guardada = localStorage.getItem(K.V);
-          if (localStorage.getItem(K.SALT) !== vistoSal) break;
-          let datos;
-          try { datos = normalizar(guardada ? await adec(k, guardada) : {}); } catch { break; }
-          if (op(datos) === false) return false;
-          const cifrada = await aenc(k, datos);
-          if (ck !== k) return false;
-          if (localStorage.getItem(K.V) !== guardada) continue;
-          try { localStorage.setItem(K.V, cifrada); } catch {
-            showToast('No se pudo guardar: el almacenamiento está lleno o bloqueado. No se cambió nada.', '#ef4444');
-            return false;
-          }
-          vaults = datos; vistoV = cifrada;
-          if (!vaults[av]) av = Object.keys(vaults)[0];
-          entries = getE();
-          return true;
-        }
-        if (ck) avisarCambioExterno();
-        return false;
-      });
-    }
-    // Canary: permite verificar la contraseña aunque la bóveda esté vacía o borrada.
-    async function saveCanary() { if (!ck) return; localStorage.setItem(K.CHK, await aenc(ck, 'obsidian-ok')); }
-    async function loadVaults() {
-      const e = localStorage.getItem(K.V), sal = localStorage.getItem(K.SALT);
-      let datos = {};
-      // Si no se puede leer, se avisa: seguir con una bóveda vacía la pisaría al guardar.
-      if (e && ck) { try { datos = await adec(ck, e); } catch { throw new Error('boveda-ilegible'); } }
-      vaults = normalizar(datos); vistoV = e; vistoSal = sal;
-    }
-    // Las preferencias no son imprescindibles: si no entran, la app sigue.
-    function saveCfg(c) { try { localStorage.setItem(K.CFG, JSON.stringify(c)); } catch { } }
-    const limitarMin = m => Math.min(120, Math.max(1, parseInt(m, 10) || 5));
-    function loadCfg() { try { return JSON.parse(localStorage.getItem(K.CFG)) || {}; } catch { return {}; } }
-    // El registro de actividad se cifra igual que la bóveda: los nombres de sitios
-    // son metadatos sensibles y antes quedaban en texto plano en localStorage.
-    function loadLog() { return logCache; }
-    async function saveLogEnc(key) {
-      const k = key || ck; if (!k) return;
-      try {
-        const cifrado = await aenc(k, logCache.slice(-300));
-        if ((ck && ck !== k) || localStorage.getItem(K.SALT) !== vistoSal) return;
-        localStorage.setItem(K.LOG, cifrado);
-      } catch { }
-    }
-    async function loadLogEnc() {
-      const raw = localStorage.getItem(K.LOG);
-      if (!raw || !ck) { logCache = []; return; }
-      try { logCache = await adec(ck, raw); return; } catch { }
-      try { const legacy = JSON.parse(raw); if (Array.isArray(legacy)) { logCache = legacy; await saveLogEnc(); return; } } catch { }
-      logCache = [];
-    }
-    function addLog(action, detail, icon = 'bi-info-circle', color = '#6366f1') {
-      const k = ck; if (!k) return;
-      logCache.push({ action, detail, icon, color, ts: Date.now() });
-      saveLogEnc(k);
-      if (document.getElementById('tab-log').classList.contains('active')) renderLog();
-    }
-
-    async function init() {
-      const cfg = loadCfg();
-      if (cfg.autoBloquearMin) { const m = limitarMin(cfg.autoBloquearMin); alSecs = m * 60; const el = document.getElementById('al-min'); if (el) el.value = m; }
-      showS(hayBoveda() ? 's-lock' : 's-setup');
-    }
-
-    function showS(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); const el = document.getElementById(id); if (el) el.classList.add('active'); }
-
-    function smStr() {
-      const v = document.getElementById('sm-inp').value;
-      const w = document.getElementById('sm-sw'); w.style.display = v ? 'block' : 'none'; if (!v) return;
-      const s = calcStr(v);
-      document.getElementById('sm-sf').style.cssText = `width:${s.pct}%;background:${s.color}`;
-      document.getElementById('sm-sl').textContent = s.label; document.getElementById('sm-sl').style.color = s.color;
-    }
-    function smNext() {
-      const p = document.getElementById('sm-inp').value;
-      if (p.length < 8) { document.getElementById('sm-err').textContent = 'Mínimo 8 caracteres.'; return; }
-      if (calcStr(p).score < 2) { document.getElementById('sm-err').textContent = 'Muy débil. Agregá números o símbolos.'; return; }
-      masterTemp = p; document.getElementById('sm-err').textContent = '';
-      document.getElementById('sc-inp').value = ''; document.getElementById('sc-err').textContent = '';
-      showS('s-confirm');
-    }
-    function scNext() {
-      const p = document.getElementById('sc-inp').value;
-      if (p !== masterTemp) { document.getElementById('sc-err').textContent = 'Las contraseñas no coinciden.'; return; }
-      document.getElementById('sc-err').textContent = '';
-      if (setupMode === 'change-master') { doCambiarMaster(); return; }
-      doSetupComplete();
-    }
-    // «Volver» no toca setupMode: antes convertía un cambio de clave en una
-    // instalación nueva, que reemplazaba la bóveda por una vacía.
-    function volverAlPaso1() { showS('s-setup'); }
-    // Una sal sola, sin bóveda ni canario, es una instalación que quedó a medias.
-    function hayBoveda() { return !!(localStorage.getItem(K.V) || localStorage.getItem(K.CHK)); }
-    async function doSetupComplete() {
-      // Una instalación nunca pisa una bóveda que ya existe.
-      if (hayBoveda()) { if (!ck) showS('s-lock'); return; }
-      const clave = masterTemp; if (!clave) return;
-      const salt = crypto.getRandomValues(new Uint8Array(16));
-      const k = await deriveKey(clave, salt, ITER_ACTUAL);
-      const nuevas = normalizar({});
-      const [boveda, canario] = await Promise.all([aenc(k, nuevas), aenc(k, 'obsidian-ok')]);
-      if (hayBoveda()) return; // un segundo toque llegó primero
-      try {
-        escribirTodoONada({ [K.SALT]: b64s(salt), [K.ITER]: String(ITER_ACTUAL), [K.V]: boveda, [K.CHK]: canario });
-      } catch { showToast('No se pudo crear la bóveda: el almacenamiento está lleno o bloqueado.', '#ef4444'); return; }
-      ck = k; vaults = nuevas; vistoV = boveda; vistoSal = b64s(salt); logCache = [];
-      localStorage.removeItem(K.LOG); localStorage.removeItem(K.DRAFT);
-      masterTemp = ''; document.getElementById('sm-inp').value = ''; document.getElementById('sc-inp').value = '';
-      saveCfg({ autoBloquearMin: 5, vaultKeys: ['personal'] });
-      addLog('Vault creado', 'Configuración inicial completada', 'bi-shield-check', '#10b981');
-      await openMain();
-    }
-
-    // Verifica una clave candidata contra el canary o contra la bóveda.
-    // Antes: si K.V no existía, CUALQUIER contraseña "desbloqueaba".
-    async function verifyKey(k) {
-      // Si el canario está dañado, alcanza con que abra la bóveda.
-      for (const dato of [localStorage.getItem(K.CHK), localStorage.getItem(K.V)]) {
-        if (!dato) continue;
-        try { await adec(k, dato); return true; } catch { }
-      }
-      throw new Error('clave incorrecta');
-    }
-    function failState() { try { return JSON.parse(localStorage.getItem(K.FAIL)) || { n: 0, until: 0 }; } catch { return { n: 0, until: 0 }; } }
-    async function unlockMaster() {
-      const errEl = document.getElementById('lock-err');
-      const fs = failState();
-      if (fs.until > Date.now()) {
-        errEl.textContent = `Demasiados intentos. Esperá ${Math.ceil((fs.until - Date.now()) / 1000)}s.`; return;
-      }
-      const p = document.getElementById('lock-inp').value; if (!p) return;
-      let usedIter = getIter(), k = null;
-      try {
-        k = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), usedIter);
-        await verifyKey(k);
-      } catch {
-        k = await adoptarVersionAnterior(p);
-        usedIter = ITER_LEGACY;
-      }
-      if (!k) {
-        const n = fs.n + 1;
-        const until = n >= 5 ? Date.now() + Math.min(300, Math.pow(2, n - 4) * 5) * 1000 : 0;
-        try { localStorage.setItem(K.FAIL, JSON.stringify({ n, until })); } catch { }
-        errEl.textContent = until ? 'Contraseña incorrecta. Espera aplicada por intentos repetidos.' : 'Contraseña incorrecta.';
-        return;
-      }
-      ck = k;
-      localStorage.removeItem(K.FAIL);
-      document.getElementById('lock-inp').value = ''; errEl.textContent = '';
-      try { await openMain(); } catch (e) {
-        const vieja = e.message === 'boveda-ilegible' && await adoptarVersionAnterior(p);
-        if (!vieja) {
-          ck = null;
-          errEl.textContent = 'No se pudo leer la bóveda guardada. No se borró ni se cambió nada.';
-          return;
-        }
-        ck = vieja; usedIter = ITER_LEGACY;
-        await openMain();
-      }
-      try {
-        const chk = localStorage.getItem(K.CHK);
-        if (!chk) await saveCanary(); else await adec(ck, chk).catch(saveCanary);
-      } catch { } // el canario se puede rehacer en otro momento
-      addLog('Vault desbloqueado', 'Acceso con contraseña maestra', 'bi-unlock', '#10b981');
-      if (usedIter < ITER_ACTUAL) await upgradeKdf(p);
-    }
-    // Una pestaña con la versión publicada sigue escribiendo con 310.000 iteraciones
-    // (y a veces con sal nueva) aunque acá ya se haya migrado. Si la bóveda abre así,
-    // se anota como tal y se vuelve a migrar. Devuelve la clave, o null.
-    async function adoptarVersionAnterior(p) {
-      try {
-        const vieja = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), ITER_LEGACY);
-        const guardada = localStorage.getItem(K.V);
-        await adec(vieja, guardada);
-        const canario = await aenc(vieja, 'obsidian-ok');
-        // Otra pestaña pudo migrar mientras tanto: anotar el formato viejo encima de
-        // la bóveda nueva la dejaría ilegible. Se usa la clave de la nueva.
-        if (localStorage.getItem(K.V) !== guardada) {
-          const actual = await deriveKey(p, fb64(localStorage.getItem(K.SALT)), getIter());
-          await verifyKey(actual);
-          return actual;
-        }
-        try {
-          escribirTodoONada({ [K.ITER]: String(ITER_LEGACY), [K.CHK]: canario });
-        } catch { } // sin lugar para anotarlo, se vuelve a detectar la próxima vez
-        return vieja;
-      } catch { return null; }
-    }
-    // Migración transparente 310k -> 600k iteraciones (OWASP 2023+). Conserva la sal
-    // para poder recuperar lo que guarde una pestaña con la versión anterior.
-    async function upgradeKdf(p) {
-      try {
-        if (await reencriptarCon(p, fb64(localStorage.getItem(K.SALT)))) addLog('Cifrado reforzado', `Derivación de clave migrada a ${ITER_ACTUAL.toLocaleString('es-AR')} iteraciones`, 'bi-shield-plus', '#10b981');
-      } catch { }
-    }
-    // Escribe varias claves de almacenamiento como si fueran una: si alguna falla,
-    // las que ya se habían escrito vuelven a su valor anterior.
-    function escribirTodoONada(cambios) {
-      const hechas = [];
-      try {
-        for (const [k, v] of Object.entries(cambios)) {
-          const antes = localStorage.getItem(k);
-          localStorage.setItem(k, v);
-          hechas.push([k, antes]);
-        }
-      } catch (e) {
-        for (const [k, antes] of hechas) {
-          if (antes === null) localStorage.removeItem(k); else localStorage.setItem(k, antes);
-        }
-        throw e;
-      }
-    }
-    // Re-cifra todo con una clave nueva. Prepara todo en memoria y recién al final
-    // escribe: nunca queda una sal nueva con una bóveda cifrada con la clave vieja.
-    // Devuelve false, sin escribir, si la app se bloqueó mientras tanto.
-    function reencriptarCon(password, sal) {
-      const anterior = ck; if (!anterior) return Promise.resolve(false);
-      return enSerie(async () => {
-        if (ck !== anterior) return false;
-        const salt = sal || crypto.getRandomValues(new Uint8Array(16));
-        const nk = await deriveKey(password, salt, ITER_ACTUAL);
-        if (localStorage.getItem(K.SALT) !== vistoSal) { avisarCambioExterno(); return false; }
-        // Se re-cifra lo guardado, no lo que haya en memoria.
-        const guardada = localStorage.getItem(K.V);
-        let datos;
-        try { datos = normalizar(guardada ? await adec(anterior, guardada) : {}); } catch { avisarCambioExterno(); return false; }
-        const [boveda, canario, registro] = await Promise.all([aenc(nk, datos), aenc(nk, 'obsidian-ok'), aenc(nk, logCache.slice(-300))]);
-        if (ck !== anterior) return false;
-        if (localStorage.getItem(K.V) !== guardada) { avisarCambioExterno(); return false; }
-        escribirTodoONada({ [K.SALT]: b64s(salt), [K.ITER]: String(ITER_ACTUAL), [K.V]: boveda, [K.CHK]: canario, [K.LOG]: registro });
-        ck = nk; vistoV = boveda; vistoSal = b64s(salt); vaults = datos; entries = getE();
-        return true;
-      });
-    }
-    // Lo que está a medio cargar sobrevive al bloqueo, cifrado: en el celular se
-    // sale a copiar la contraseña nueva en el sitio y al volver la app está bloqueada.
-    const CAMPOS = ['f-site', 'f-user', 'f-pass', 'f-url', 'f-notes'];
-    let genCopiada = ''; // copiada del generador y todavía sin guardar
-    async function guardarBorrador() {
-      const k = ck; if (!k) return;
-      const f = {}; [...CAMPOS, 'f-cat'].forEach(id => f[id] = document.getElementById(id).value);
-      if (!genCopiada && !CAMPOS.some(id => f[id])) { localStorage.removeItem(K.DRAFT); return; }
-      const borrador = { editId, av, f, gen: genCopiada };
-      try {
-        const cifrado = await aenc(k, borrador);
-        if (localStorage.getItem(K.SALT) === vistoSal) localStorage.setItem(K.DRAFT, cifrado);
-      } catch { }
-    }
-    async function recuperarBorrador() {
-      const c = localStorage.getItem(K.DRAFT); if (!c) return;
-      let b;
-      try { b = await adec(ck, c); } catch { localStorage.removeItem(K.DRAFT); return; }
-      if (vaults[b.av]) { switchVault(b.av); buildVSW(); }
-      Object.entries(b.f).forEach(([id, v]) => document.getElementById(id).value = v);
-      editId = b.editId;
-      if (editId) {
-        document.getElementById('form-title').textContent = 'Editar entrada';
-        document.getElementById('save-lbl').textContent = 'Guardar cambios';
-      }
-      if (b.gen) {
-        lastGen = genCopiada = b.gen; document.getElementById('gen-pass').textContent = b.gen;
-        showStr(b.gen, 'gen-sw', 'gen-sf', 'gen-st');
-      }
-      switchTab(CAMPOS.some(id => b.f[id]) ? 'add' : 'gen');
-      showToast('Recuperé lo que no habías guardado', '#f59e0b');
-    }
-    function lockVault() {
-      // El log se escribe ANTES de descartar la clave.
-      addLog('Vault bloqueado', 'Sesión cerrada', 'bi-lock', '#ef4444');
-      guardarBorrador(); // lee el formulario antes de que se vacíe
-      // Antes `vaults` quedaba descifrado en memoria y el DOM conservaba los datos.
-      ck = null; entries = []; vaults = {}; av = 'personal'; logCache = [];
-      editId = null; masterTemp = ''; lastGen = ''; genCopiada = ''; pendingImport = null;
-      Object.keys(vis).forEach(k => delete vis[k]);
-      stopAL(); closeModal();
-      ['elist', 'alerts-list', 'log-list', 'frow', 'm-body', 'm-actions'].forEach(id => {
-        const el = document.getElementById(id); if (el) el.innerHTML = '';
-      });
-      ['f-site', 'f-user', 'f-pass', 'f-url', 'f-notes', 'search'].forEach(id => {
-        const el = document.getElementById(id); if (el) el.value = '';
-      });
-      const gp = document.getElementById('gen-pass'); if (gp) gp.textContent = '';
-      document.getElementById('lock-inp').value = ''; document.getElementById('lock-err').textContent = '';
-      showS('s-lock');
-    }
-
-    async function openMain() {
-      await loadVaults(); await loadLogEnc(); entries = getE();
-      showS('s-main');
-      buildVSW(); updateStats(); buildFilters(); renderList(); renderAlerts(); renderLog();
-      document.getElementById('hdr-vault').textContent = vaults[av]?.name || 'Personal';
-      document.getElementById('sv-name').textContent = vaults[av]?.name || '—';
-      document.getElementById('scount').textContent = entries.length;
-      const cfg = loadCfg(); const m = limitarMin(cfg.autoBloquearMin);
-      document.getElementById('al-min').value = m; alSecs = m * 60;
-      startAL();
-      await recuperarBorrador();
-    }
-    function getE() { return (vaults[av]?.entries) || []; }
-
-    function startAL() {
-      stopAL(); idleSecs = 0;
-      alTimer = setInterval(() => {
-        idleSecs++; const rem = alSecs - idleSecs;
-        if (rem <= 0) { lockVault(); showToast('Bloqueado por inactividad', '#f59e0b'); return; }
-        const el = document.getElementById('cdown');
-        if (el) el.textContent = `${Math.floor(rem / 60).toString().padStart(2, '0')}:${(rem % 60).toString().padStart(2, '0')}`;
-      }, 1000);
-      ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
-    }
-    function resetIdle() { idleSecs = 0; }
-    function stopAL() { if (alTimer) { clearInterval(alTimer); alTimer = null; } ['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(ev => document.removeEventListener(ev, resetIdle)); }
-    function saveAL() { const m = limitarMin(document.getElementById('al-min').value); document.getElementById('al-min').value = m; alSecs = m * 60; idleSecs = 0; const cfg = loadCfg(); cfg.autoBloquearMin = m; saveCfg(cfg); showToast(`Auto-bloqueo: ${m} min`); }
-
-    // ══ CHANGE MASTER ══
-    // Antes se podía cambiar la maestra sin conocer la actual: bastaba una sesión
-    // desbloqueada y desatendida para secuestrar la bóveda.
-    function startCambiarMaster() {
-      openModal('Cambiar contraseña maestra', 'Confirmá tu contraseña maestra <strong>actual</strong> para continuar.',
-        `<div class="irow" style="margin-top:4px"><input class="minp" id="m-oldmp" type="password" autocomplete="current-password" spellcheck="false" placeholder="Contraseña actual..."><button class="vbtn" onclick="tv('m-oldmp',this)"><i class="bi bi-eye"></i></button></div>`,
-        [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-arrow-right"></i> Continuar', cls: '', fn: 'verifyOldMaster()' }]
-      ); setTimeout(() => document.getElementById('m-oldmp')?.focus(), 100);
-    }
-    async function verifyOldMaster() {
-      const p = document.getElementById('m-oldmp').value;
-      try {
-        const salt = fb64(localStorage.getItem(K.SALT));
-        const k = await deriveKey(p, salt);
-        await verifyKey(k);
-        closeModal(); doStartCambiarMaster();
-      } catch { showToast('Contraseña incorrecta', '#ef4444'); }
-    }
-    function doStartCambiarMaster() {
-      setupMode = 'change-master';
-      document.getElementById('sm-badge').textContent = 'Cambiar contraseña maestra';
-      document.getElementById('sm-title').textContent = 'Nueva contraseña maestra';
-      document.getElementById('sm-sub').textContent = 'El vault completo se re-cifrará con la nueva contraseña.';
-      document.getElementById('sm-inp').value = ''; document.getElementById('sm-err').textContent = '';
-      document.getElementById('sm-sw').style.display = 'none';
-      showS('s-setup');
-    }
-    async function doCambiarMaster() {
-      try {
-        // La clave nueva se borra recién si el cambio salió bien: así un segundo
-        // toque en el botón nunca re-cifra con una clave vacía.
-        if (!masterTemp || !await reencriptarCon(masterTemp)) return;
-        masterTemp = ''; document.getElementById('sm-inp').value = ''; document.getElementById('sc-inp').value = '';
-        localStorage.removeItem(K.FAIL);
-        showS('s-main'); setupMode = 'new';
-        showToast('Contraseña maestra actualizada');
-        addLog('Contraseña maestra cambiada', 'Vault re-cifrado con la nueva contraseña', 'bi-key', '#10b981');
-      } catch { showToast('No se pudo cambiar. Sigue valiendo la contraseña anterior.', '#ef4444'); }
-    }
-
-    function buildVSW() {
-      const keys = Object.keys(vaults);
-      const dd = document.getElementById('vsw-dd');
-      dd.innerHTML = keys.map(k => `<option value="${esc(k)}"${k === av ? ' selected' : ''}>${esc(vaults[k].name)}</option>`).join('');
-      const cfg = loadCfg(); cfg.vaultKeys = keys; saveCfg(cfg);
-    }
-    function switchVault(key) {
-      av = key; entries = getE(); af = 'all';
-      buildFilters(); renderList(); renderAlerts(); updateStats();
-      document.getElementById('hdr-vault').textContent = vaults[key]?.name || key;
-      document.getElementById('sv-name').textContent = vaults[key]?.name || '—';
-      document.getElementById('scount').textContent = entries.length;
-    }
-    function promptNewVault() {
-      openModal('Nuevo vault', 'Ingresá el nombre del nuevo vault (ej: Trabajo, Familia)',
-        `<input class="finp" id="m-vname" type="text" placeholder="Nombre del vault..." style="width:100%;margin-top:4px">`,
-        [{ lbl: '<i class="bi bi-x-lg"></i> Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-plus-circle"></i> Crear', cls: '', fn: 'doNewVault()' }]
-      ); setTimeout(() => document.getElementById('m-vname')?.focus(), 100);
-    }
-    async function doNewVault() {
-      const name = document.getElementById('m-vname').value.trim();
-      if (!name) { showToast('Ingresá un nombre', '#f59e0b'); return; }
-      const key = 'v' + Date.now();
-      if (!await cambiarBoveda(d => { d[key] = { name, entries: [] }; })) return;
-      buildVSW(); switchVault(key);
-      closeModal(); showToast(`Vault "${name}" creado`);
-      addLog('Vault creado', `Nuevo vault: ${name}`, 'bi-collection', '#6366f1');
-    }
-    function promptRenombrarVault() {
-      openModal('Renombrar vault', '',
-        `<input class="finp" id="m-rname" type="text" value="${esc(vaults[av]?.name || '')}" style="width:100%">`,
-        [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: 'Renombrar', cls: '', fn: 'doRenombrarVault()' }]
-      ); setTimeout(() => document.getElementById('m-rname')?.focus(), 100);
-    }
-    async function doRenombrarVault() {
-      const n = document.getElementById('m-rname').value.trim(); if (!n) return;
-      const destino = av;
-      if (!await cambiarBoveda(d => { if (!d[destino]) return false; d[destino].name = n; })) return;
-      buildVSW(); switchVault(av); closeModal(); showToast('Vault renombrado');
-    }
-    function promptEliminarVault() {
-      if (Object.keys(vaults).length <= 1) { showToast("No podés eliminar el único vault", '#f59e0b'); return; }
-      openModal('Eliminar vault', `Esto eliminará permanentemente "<strong>${esc(vaults[av]?.name)}</strong>" y todas sus entradas. Ingresá tu contraseña para confirmar.`,
-        `<div class="irow" style="margin-top:4px"><input class="minp" id="m-dvmp" type="password" placeholder="Contraseña maestra..."><button class="vbtn" onclick="tv('m-dvmp',this)"><i class="bi bi-eye"></i></button></div>`,
-        [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-trash3"></i> Eliminar', cls: 'red', fn: 'doEliminarVault()' }]
-      );
-    }
-    // Comprueba la maestra antes de una acción destructiva.
-    async function esLaMaestra(p) {
-      try { await verifyKey(await deriveKey(p, fb64(localStorage.getItem(K.SALT)))); return true; }
-      catch { showToast('Contraseña incorrecta', '#ef4444'); return false; }
-    }
-    async function doEliminarVault() {
-      const destino = av, turno = turnoModal;
-      if (!await esLaMaestra(document.getElementById('m-dvmp').value)) return;
-      let name;
-      const hecho = await cambiarBoveda(d => {
-        if (turno !== turnoModal || !d[destino] || Object.keys(d).length <= 1) return false;
-        name = d[destino].name; delete d[destino];
-      });
-      if (!hecho) return;
-      buildVSW(); switchVault(av); closeModal();
-      showToast(`Vault "${name}" eliminado`, '#ef4444');
-      addLog('Vault eliminado', `"${name}" eliminado`, 'bi-trash3', '#ef4444');
-    }
-
-    function switchTab(t) {
-      // Una edición abandonada sin cambios se cierra; con cambios se conserva.
-      if (t !== 'add' && t !== 'gen' && edicionSinCambios()) cancelEdit();
-      document.querySelectorAll('.tab').forEach(e => e.classList.remove('active'));
-      document.querySelectorAll('.panel').forEach(e => e.classList.remove('active'));
-      const tabs = ['vault', 'alerts', 'add', 'gen', 'log', 'settings'];
-      document.querySelectorAll('.tab')[tabs.indexOf(t)].classList.add('active');
-      document.getElementById('tab-' + t).classList.add('active');
-      if (t === 'settings') { document.getElementById('scount').textContent = entries.length; document.getElementById('sv-name').textContent = vaults[av]?.name || '—'; }
-      if (t === 'log') renderLog();
-    }
-    const buscarEntrada = (d, id) => Object.values(d).find(v => v.entries.some(e => e.id === id));
-    function edicionSinCambios() {
-      const dueno = editId && buscarEntrada(vaults, editId); if (!dueno) return false;
-      const e = dueno.entries.find(x => x.id === editId);
-      return [['f-site', e.site], ['f-user', e.user], ['f-pass', e.pass], ['f-url', e.url], ['f-notes', e.notes]]
-        .every(([id, v]) => document.getElementById(id).value === (v || ''));
-    }
-    async function saveEntry() {
-      const site = document.getElementById('f-site').value.trim();
-      const pass = document.getElementById('f-pass').value.trim();
-      if (!site || !pass) { showToast('Sitio y contraseña requeridos', '#f59e0b'); return; }
-      const campos = {
-        site, user: document.getElementById('f-user').value.trim(),
-        pass, cat: document.getElementById('f-cat').value,
-        url: document.getElementById('f-url').value.trim(),
-        notes: document.getElementById('f-notes').value.trim()
-      };
-      const destino = av;
-      let id = editId;
-      const original = id && buscarEntrada(vaults, id)?.entries.find(e => e.id === id);
-      if (original && original.site !== site
-        && !confirm(`¿Reemplazar «${original.site}» por «${site}»? Si cancelás, se guarda como una entrada nueva.`)) id = null;
-      let editada = false;
-      const hecho = await cambiarBoveda(d => {
-        const ahora = Date.now();
-        const dueno = id && buscarEntrada(d, id);
-        editada = !!dueno;
-        if (dueno) {
-          const i = dueno.entries.findIndex(e => e.id === id), old = dueno.entries[i];
-          dueno.entries[i] = {
-            id, ...campos, created: old.created || ahora, modified: ahora,
-            history: [...(old.history || []), { pass: old.pass, ts: old.modified || old.created }].slice(-10)
-          };
-        } else {
-          // Entrada nueva, o una que se borró mientras se editaba.
-          (d[destino] || Object.values(d)[0]).entries.push({ id: id || crypto.randomUUID(), ...campos, created: ahora, modified: ahora, history: [] });
-        }
-      });
-      if (!hecho) return;
-      if (editada) addLog('Entrada editada', site, 'bi-pencil', '#f59e0b');
-      else addLog('Entrada agregada', site, 'bi-plus-circle', '#10b981');
-      if (pass === genCopiada) genCopiada = '';
-      renderList(); updateStats(); buildFilters(); renderAlerts();
-      cancelEdit();
-      showToast(editada ? 'Entrada actualizada' : 'Entrada guardada y cifrada'); switchTab('vault');
-    }
-    function editEntry(id) {
-      const e = entries.find(x => x.id === id); if (!e) return;
-      editId = id;
-      document.getElementById('f-site').value = e.site;
-      document.getElementById('f-user').value = e.user || '';
-      document.getElementById('f-pass').value = e.pass;
-      document.getElementById('f-url').value = e.url || '';
-      document.getElementById('f-notes').value = e.notes || '';
-      document.getElementById('f-cat').value = e.cat || 'Otro';
-      document.getElementById('form-title').textContent = 'Editar entrada';
-      document.getElementById('save-lbl').textContent = 'Guardar cambios';
-      showStr(e.pass, 'f-sw', 'f-sf', 'f-st'); switchTab('add');
-    }
-    function cancelEdit() {
-      editId = null; localStorage.removeItem(K.DRAFT);
-      ['f-site', 'f-user', 'f-pass', 'f-url', 'f-notes'].forEach(id => document.getElementById(id).value = '');
-      document.getElementById('f-cat').selectedIndex = 0;
-      document.getElementById('f-sw').style.display = 'none';
-      document.getElementById('form-title').textContent = 'Nueva entrada';
-      document.getElementById('save-lbl').textContent = 'Guardar cifrada';
-    }
-    async function delEntry(id) {
-      if (!confirm('¿Eliminar esta entrada?')) return;
-      let sitio;
-      const hecho = await cambiarBoveda(d => {
-        const dueno = buscarEntrada(d, id); if (!dueno) return false;
-        sitio = dueno.entries.find(e => e.id === id).site;
-        dueno.entries = dueno.entries.filter(e => e.id !== id);
-      });
-      if (!hecho) return;
-      renderList(); updateStats(); buildFilters(); renderAlerts();
-      addLog('Entrada eliminada', sitio || '—', 'bi-trash3', '#ef4444');
-      showToast('Entrada eliminada', '#ef4444');
-    }
-    function showHistory(id) {
-      const e = entries.find(x => x.id === id); if (!e) return;
-      const hist = e.history || [];
-      const body = hist.length ? '<div style="background:var(--input);border-radius:var(--r);overflow:hidden">' + hist.slice().reverse().map((h, idx) => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border)">
-      <span style="font-family:var(--mono);font-size:13px;color:var(--text2)">${'•'.repeat(Math.min(String(h.pass || '').length, 18))}</span>
-      <div style="display:flex;align-items:center;gap:8px">
-        <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${new Date(h.ts).toLocaleDateString()}</span>
-        <button class="ibtn" data-histidx="${esc(idx)}" data-entryid="${esc(e.id)}" onclick="copyHistPass(this)"><i class="bi bi-clipboard"></i></button>
-      </div>
-    </div>`).join('') + '</div>' : '<p style="color:var(--muted);font-size:13px;padding:8px 0">Sin historial aún.</p>';
-      openModal(`Historial — ${esc(e.site)}`, 'Últimas 10 contraseñas anteriores', body, [{ lbl: 'Cerrar', cls: 'sec', fn: 'closeModal()' }]);
-    }
-
-    const CAT = { 'Social': ['#818cf8', '#1e1f3a'], 'Trabajo': ['#60a5fa', '#172038'], 'Banco': ['#34d399', '#0d2318'], 'Email': ['#fbbf24', '#2a1f06'], 'Entretenimiento': ['#f87171', '#2c1010'], 'Compras': ['#f472b6', '#2a1020'], 'Otro': ['#94a3b8', '#1c2030'] };
-    const cFg = c => (CAT[c] || CAT.Otro)[0], cBg = c => (CAT[c] || CAT.Otro)[1];
-    function copyHistPass(btn) {
-      const eid = btn.dataset.entryid;
-      const idx = parseInt(btn.dataset.histidx);
-      const e = entries.find(x => x.id === eid); if (!e) return;
-      const hist = (e.history || []).slice().reverse();
-      if (hist[idx]) copyToClip(hist[idx].pass, 'Contraseña copiada');
-    }
-    function buildFilters() {
-      const cats = ['all', ...new Set(entries.map(e => e.cat))];
-      const row = document.getElementById('frow'); row.innerHTML = '';
-      cats.forEach(c => {
-        const d = document.createElement('div');
-        d.className = 'fchip' + (af === c ? ' active' : ''); d.dataset.cat = c;
-        d.textContent = c === 'all' ? `Todas (${entries.length})` : `${c} (${entries.filter(e => e.cat === c).length})`;
-        d.onclick = () => { document.querySelectorAll('.fchip').forEach(x => x.classList.remove('active')); d.classList.add('active'); af = c; renderList(); };
-        row.appendChild(d);
-      });
-    }
-    function renderList() {
-      const q = (document.getElementById('search').value || '').toLowerCase();
-      const now = Date.now(), d90 = 90 * 24 * 60 * 60 * 1000;
-      const pc = {}; entries.forEach(e => { pc[e.pass] = (pc[e.pass] || 0) + 1; });
-      const list = entries.filter(e => (af === 'all' || e.cat === af) && (!q || [e.site, e.user || '', e.cat, e.url || ''].some(v => v.toLowerCase().includes(q))));
-      const el = document.getElementById('elist');
-      if (!list.length) { el.innerHTML = `<div class="empty"><i class="bi bi-${entries.length ? 'search' : 'safe2'}"></i><p>${entries.length ? 'Sin resultados.' : 'Tu bóveda está vacía.<br>Agregá tu primera contraseña.'}</p></div>`; return; }
-      el.innerHTML = list.map(e => {
-        const isR = pc[e.pass] > 1, isO = e.created && (now - e.created) > d90;
-        const wc = isR ? 'wr' : isO ? 'wo' : '';
-        const tags = (isR ? `<span class="wtag r"><i class="bi bi-exclamation-triangle"></i>Reutilizada</span>` : '') + (isO ? `<span class="wtag o"><i class="bi bi-clock"></i>+90 días</span>` : '');
-        // Antes la URL se inyectaba dentro de un onclick="..." — el escape a &apos;
-        // lo deshace el parser HTML y permitía romper el atributo. Ahora va por data-*.
-        const rawUrl = e.url ? (/^https?:\/\//i.test(e.url) ? e.url : 'https://' + e.url) : '';
-        const urlH = e.url ? `<div class="eurl" data-url="${esc(rawUrl)}" onclick="openUrl(this)">${esc(e.url)}</div>` : '';
-        return `<div class="ecard ${wc}">
-      <div class="etop">
-        <div class="eico" style="background:${cBg(e.cat)};color:${cFg(e.cat)}">${esc(String(e.site || '').substring(0, 2).toUpperCase())}</div>
-        <div class="einf">
-          <div class="esite">${esc(e.site)}</div>
-          <div class="emeta"><span class="euser">${esc(e.user || '—')}</span><span class="ecat" style="background:${cBg(e.cat)};color:${cFg(e.cat)}">${esc(e.cat)}</span>${tags}</div>
-          ${urlH}
-        </div>
-      </div>
-      <div class="epass-row">
-        <div class="epass" id="p${esc(e.id)}">${'•'.repeat(Math.min(String(e.pass || '').length, 18))}</div>
-        <button class="ibtn" data-id="${esc(e.id)}" onclick="togglePass(this.dataset.id)" title="Ver/ocultar"><i class="bi bi-eye"></i></button>
-        <button class="ibtn" data-id="${esc(e.id)}" onclick="copyPass(this.dataset.id)" title="Copiar"><i class="bi bi-clipboard"></i></button>
-        <button class="ibtn edit" data-id="${esc(e.id)}" onclick="editEntry(this.dataset.id)" title="Editar"><i class="bi bi-pencil"></i></button>
-        <button class="ibtn" data-id="${esc(e.id)}" onclick="showHistory(this.dataset.id)" title="Historial"><i class="bi bi-clock-history"></i></button>
-        <button class="ibtn del" data-id="${esc(e.id)}" onclick="delEntry(this.dataset.id)" title="Eliminar"><i class="bi bi-trash3"></i></button>
-      </div>
-    </div>`;
-      }).join('');
-    }
-    const vis = {};
-    function togglePass(id) {
-      const el = document.getElementById('p' + id); if (!el) return;
-      const e = entries.find(x => x.id === id); if (!e) return;
-      if (vis[id]) { el.textContent = '•'.repeat(Math.min(e.pass.length, 18)); el.classList.remove('vis'); delete vis[id]; }
-      else { el.textContent = e.pass; el.classList.add('vis'); vis[id] = true; addLog('Contraseña viewed', e.site, 'bi-eye', '#8b5cf6'); }
-    }
-    // El portapapeles es legible por cualquier app/pestaña: se limpia a los 30s.
-    function copyToClip(text, label) {
-      navigator.clipboard.writeText(text).then(() => {
-        showToast((label || 'Copiado') + ' · se borra en 30s');
-        clearTimeout(clipTimer);
-        clipTimer = setTimeout(() => { navigator.clipboard.writeText('').catch(() => { }); }, 30000);
-      }).catch(() => showToast('No se pudo acceder al portapapeles', '#ef4444'));
-    }
-    function openUrl(el) {
-      try {
-        const u = new URL(el.dataset.url);
-        if (u.protocol === 'https:' || u.protocol === 'http:') window.open(u.href, '_blank', 'noopener,noreferrer');
-      } catch { showToast('URL inválida', '#f59e0b'); }
-    }
-    function copyPass(id) { const e = entries.find(x => x.id === id); if (!e) return; copyToClip(e.pass, 'Contraseña copiada'); addLog('Contraseña copiada', e.site, 'bi-clipboard', '#6366f1'); }
-    function updateStats() { document.getElementById('stat-total').textContent = entries.length; document.getElementById('stat-strong').textContent = entries.filter(e => calcStr(e.pass).score >= 3).length; }
-
-    function renderAlerts() {
-      const alerts = []; const pc = {}; const now = Date.now(), d90 = 90 * 24 * 60 * 60 * 1000;
-      entries.forEach(e => { pc[e.pass] = (pc[e.pass] || 0) + 1; });
-      const seen = new Set();
-      entries.forEach(e => {
-        if (pc[e.pass] > 1 && !seen.has('r' + e.pass)) {
-          seen.add('r' + e.pass);
-          const sites = entries.filter(x => x.pass === e.pass).map(x => x.site).join(', ');
-          alerts.push({ type: 'danger', msg: `<strong>Contraseña reutilizada</strong> en: ${esc(sites)}. Cambiala en cada sitio.`, icon: 'bi-exclamation-triangle-fill' });
-        }
-        if (e.created && (now - e.created) > d90 && !seen.has('o' + e.id)) {
-          seen.add('o' + e.id);
-          const days = Math.floor((now - e.created) / (24 * 60 * 60 * 1000));
-          alerts.push({ type: 'warn', msg: `<strong>${esc(e.site)}</strong> — contraseña sin cambiar hace ${esc(days)} días.`, icon: 'bi-clock-history' });
-        }
-      });
-      const badge = document.getElementById('ab');
-      alerts.length ? (badge.textContent = alerts.length, badge.style.display = 'inline') : (badge.style.display = 'none');
-      const el = document.getElementById('alerts-list');
-      if (!alerts.length) { el.innerHTML = '<div class="empty"><i class="bi bi-shield-check"></i><p>Sin alertas. Tu vault está seguro.</p></div>'; return; }
-      el.innerHTML = alerts.map(a => `<div class="alert-c ${a.type === 'danger' ? 'danger' : 'warn'}"><div class="alert-hdr" style="color:${a.type === 'danger' ? 'var(--red)' : 'var(--amber)'}"><i class="bi ${a.icon}"></i><span>${a.type === 'danger' ? 'Riesgo alto' : 'Advertencia'}</span></div><div class="alert-body">${a.msg}</div></div>`).join('');
-    }
-
-    function renderLog() {
-      const log = loadLog().slice().reverse();
-      const el = document.getElementById('log-list');
-      if (!log.length) { el.innerHTML = '<div class="empty"><i class="bi bi-journal-text"></i><p>Sin actividad registrada aún.</p></div>'; return; }
-      el.innerHTML = '<div style="background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:4px 16px">' +
-        log.map(l => `<div class="log-e">
-      <div class="log-ico" style="background:${esc(l.color)}20;color:${esc(l.color)}"><i class="bi ${esc(l.icon)}"></i></div>
-      <div class="log-txt"><div class="log-act">${esc(l.action)}</div><div class="log-det">${esc(l.detail)}</div></div>
-      <div class="log-t">${new Date(l.ts).toLocaleDateString()} ${new Date(l.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-    </div>`).join('') + '</div>';
-    }
-    function clearLog() { if (!confirm('¿Limpiar el registro de actividad?')) return; logCache = []; saveLogEnc(); renderLog(); showToast('Registro limpiado'); }
-
-    function confirmLimpiarAll() {
-      openModal('Eliminar todas las entradas', `Ingresá tu contraseña maestra para vaciar el vault <strong>${esc(vaults[av]?.name)}</strong>.`,
-        `<div class="irow" style="margin-top:4px"><input class="minp" id="m-camp" type="password" placeholder="Contraseña maestra..."><button class="vbtn" onclick="tv('m-camp',this)"><i class="bi bi-eye"></i></button></div>`,
-        [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-trash3"></i> Eliminar todo', cls: 'red', fn: 'doLimpiarAll()' }]
-      );
-    }
-    async function doLimpiarAll() {
-      const destino = av, turno = turnoModal;
-      if (!await esLaMaestra(document.getElementById('m-camp').value)) return;
-      const hecho = await cambiarBoveda(d => {
-        if (turno !== turnoModal || !d[destino]) return false;
-        d[destino].entries = [];
-      });
-      if (!hecho) return;
-      renderList(); updateStats(); buildFilters(); renderAlerts();
-      document.getElementById('scount').textContent = entries.length; closeModal();
-      showToast('Vault vaciado', '#ef4444'); addLog('Vault vaciado', 'Todas las entradas eliminadas', 'bi-trash3', '#ef4444');
-    }
-
-    async function exportBackup() {
-      if (!ck) return;
-      const backup = JSON.stringify({ v: 7, vaults: localStorage.getItem(K.V), salt: localStorage.getItem(K.SALT), iter: getIter(), exported: new Date().toISOString() });
-      const blob = new Blob([backup], { type: 'application/octet-stream' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = `vault_backup_${new Date().toISOString().slice(0, 10)}.vault`; a.click(); URL.revokeObjectURL(a.href);
-      showToast('Backup exportado'); addLog('Backup exportado', 'Archivo .vault descargado', 'bi-download', '#f59e0b');
-    }
-    function importBackup(input) {
-      const file = input.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const data = JSON.parse(e.target.result);
-          // Validación estricta: antes el JSON del archivo se incrustaba dentro de un
-          // atributo onclick="..." — un .vault malicioso ejecutaba JS con solo abrirlo.
-          const B64 = /^[A-Za-z0-9+/]+={0,2}$/;
-          const ok = data && typeof data.vaults === 'string' && typeof data.salt === 'string'
-            && B64.test(data.vaults) && B64.test(data.salt)
-            && data.salt.length <= 64 && data.vaults.length <= 20 * 1024 * 1024;
-          if (!ok) { showToast('Archivo inválido o dañado', '#ef4444'); return; }
-          pendingImport = { vaults: data.vaults, salt: data.salt, iter: Number.isFinite(data.iter) ? data.iter : null };
-          openModal('Importar backup', 'Ingresá la contraseña del backup para restaurar. <strong>Esto reemplaza tu bóveda actual.</strong>',
-            `<div class="irow" style="margin-top:4px"><input class="minp" id="m-impmp" type="password" autocomplete="off" spellcheck="false" placeholder="Contraseña del backup..."><button class="vbtn" onclick="tv('m-impmp',this)"><i class="bi bi-eye"></i></button></div>`,
-            [{ lbl: 'Cancelar', cls: 'sec', fn: 'closeModal()' }, { lbl: '<i class="bi bi-upload"></i> Importar', cls: '', fn: 'doImportar()' }]
-          );
-        } catch { showToast('Error al leer el archivo', '#ef4444'); }
-      };
-      reader.readAsText(file); input.value = '';
-    }
-    async function doImportar() {
-      const data = pendingImport; if (!data) return;
-      const p = document.getElementById('m-impmp').value;
-      const anterior = ck, turno = turnoModal; if (!anterior) return;
-      const anotadas = data.iter && data.iter >= 100000 ? data.iter : ITER_LEGACY;
-      let k, iter;
-      // Un backup puede anotar el formato nuevo y traer la bóveda en el anterior.
-      for (const i of new Set([anotadas, ITER_LEGACY])) {
-        try {
-          const candidata = await deriveKey(p, fb64(data.salt), i); await adec(candidata, data.vaults);
-          k = candidata; iter = i; break;
-        } catch { }
-      }
-      if (!k) { showToast('Contraseña incorrecta para este backup', '#ef4444'); return; }
-      try {
-        const [canario, registro] = await Promise.all([aenc(k, 'obsidian-ok'), aenc(k, [])]);
-        const escrito = await enSerie(() => {
-          if (ck !== anterior || turno !== turnoModal) return false;
-          escribirTodoONada({ [K.V]: data.vaults, [K.SALT]: data.salt, [K.ITER]: String(iter), [K.CHK]: canario, [K.LOG]: registro });
-          return true;
-        });
-        if (!escrito) return;
-        localStorage.removeItem(K.DRAFT);
-      } catch { showToast('No se pudo importar. Tu bóveda sigue como estaba.', '#ef4444'); return; }
-      ck = k; vistoV = data.vaults; vistoSal = data.salt; logCache = []; localStorage.removeItem(K.FAIL);
-      pendingImport = null;
-      av = 'personal'; await loadVaults(); av = Object.keys(vaults)[0] || 'personal'; entries = getE();
-      buildVSW(); renderList(); updateStats(); buildFilters(); renderAlerts();
-      document.getElementById('scount').textContent = entries.length;
-      closeModal(); showToast('Backup importado correctamente');
-      addLog('Backup importado', 'Datos restaurados desde archivo', 'bi-upload', '#10b981');
-    }
-
-    const CH = { upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', lower: 'abcdefghijklmnopqrstuvwxyz', numbers: '0123456789', symbols: '!@#$%^&*()-_=+[]{}|;:,.<>?' };
-    function getChips() { const r = {}; document.querySelectorAll('.tchip').forEach(c => { r[c.dataset.key] = c.classList.contains('on') }); return r; }
-    function generate() {
-      const ch = getChips(); let pool = '';
-      if (ch.upper) pool += CH.upper; if (ch.lower) pool += CH.lower; if (ch.numbers) pool += CH.numbers; if (ch.symbols) pool += CH.symbols;
-      if (ch.noambig) pool = pool.replace(/[0Ol1I]/g, '');
-      if (!pool) { showToast('Seleccioná al menos un tipo', '#f59e0b'); return; }
-      const len = parseInt(document.getElementById('gen-len').value);
-      // Rechazo de muestras para evitar el sesgo del operador módulo.
-      const N = pool.length, limit = Math.floor(0x100000000 / N) * N;
-      let p = ''; const buf = new Uint32Array(64);
-      while (p.length < len) {
-        crypto.getRandomValues(buf);
-        for (let i = 0; i < buf.length && p.length < len; i++) if (buf[i] < limit) p += pool[buf[i] % N];
-      }
-      lastGen = p; document.getElementById('gen-pass').textContent = p;
-      showStr(p, 'gen-sw', 'gen-sf', 'gen-st');
-    }
-    function autoGen() { if (lastGen) generate(); }
-    function updateLen() { document.getElementById('gen-len-v').textContent = document.getElementById('gen-len').value; }
-    function toggleChip(el) { el.classList.toggle('on'); autoGen(); }
-    function copyGen() { if (!lastGen) { showToast('Generá primero', '#f59e0b'); return; } genCopiada = lastGen; copyToClip(lastGen, 'Contraseña copiada'); }
-    function useInAdd() { if (!lastGen) generate(); switchTab('add'); document.getElementById('f-pass').value = lastGen; showStr(lastGen, 'f-sw', 'f-sf', 'f-st'); }
-    function fillFromGen() { switchTab('gen'); generate(); }
-
-    function calcStr(p) {
-      let s = 0; if (p.length >= 8) s++; if (p.length >= 12) s++; if (p.length >= 20) s++;
-      if (/[A-Z]/.test(p)) s++; if (/[a-z]/.test(p)) s++; if (/[0-9]/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
-      const L = ['', 'Muy débil', 'Débil', 'Regular', 'Buena', 'Fuerte', 'Muy fuerte', 'Excelente'];
-      const C = ['', '#ef4444', '#ef4444', '#f59e0b', '#f59e0b', '#6366f1', '#10b981', '#10b981'];
-      const i = Math.max(1, Math.min(7, s)); return { score: s, label: L[i], color: C[i], pct: Math.round((s / 7) * 100) };
-    }
-    function showStr(val, wid, fid, tid) {
-      const w = document.getElementById(wid), f = document.getElementById(fid), t = document.getElementById(tid);
-      if (!val) { w.style.display = 'none'; return; }
-      const s = calcStr(val); w.style.display = 'block'; f.style.cssText = `width:${s.pct}%;background:${s.color}`; t.textContent = s.label; t.style.color = s.color;
-    }
-
-    // Cambia cada vez que se abre o cierra un diálogo: así «Cancelar» frena de verdad.
-    let turnoModal = 0;
-    function openModal(title, sub, body, actions) {
-      turnoModal++;
-      document.getElementById('m-title').innerHTML = title;
-      document.getElementById('m-sub').innerHTML = sub;
-      document.getElementById('m-body').innerHTML = body;
-      document.getElementById('m-actions').innerHTML = actions.map(a => `<button class="btn ${a.cls}" onclick="${a.fn}">${a.lbl}</button>`).join('');
-      document.getElementById('modal').classList.add('open');
-    }
-    function closeModal() { turnoModal++; document.getElementById('modal').classList.remove('open'); }
-    document.getElementById('modal').addEventListener('click', e => { if (e.target === document.getElementById('modal')) closeModal(); });
-
-    function tv(id, btn) { const el = document.getElementById(id); if (!el) return; const ip = el.type === 'password'; el.type = ip ? 'text' : 'password'; btn.innerHTML = ip ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>'; }
-    let tt;
-    function showToast(msg, color) {
-      document.getElementById('toast-msg').textContent = msg;
-      const t = document.getElementById('toast'); t.style.background = color || 'var(--green)'; t.style.color = color ? '#fff' : '#022c1e';
-      t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600);
-    }
-
-    // Bloqueo al minimizar/cambiar de pestaña por más de 60s.
-    let hiddenAt = 0;
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { hiddenAt = Date.now(); guardarBorrador(); }
-      else if (ck && hiddenAt && Date.now() - hiddenAt > 60000) { lockVault(); showToast('Bloqueado por inactividad', '#f59e0b'); }
-    });
-
-    generate();
-    init();
-  </script>
+  <script type="module" src="js/app.js"></script>
 </body>
 
 </html>

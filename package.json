@@ -1,0 +1,7 @@
+{
+  "name": "obsidian",
+  "private": true,
+  "scripts": {
+    "test": "node --experimental-vm-modules --test \"tests/*.test.js\""
+  }
+}

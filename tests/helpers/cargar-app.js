@@ -1,11 +1,14 @@
-// Carga el script principal de index.html en un contexto aislado, con un DOM y un
-// localStorage falsos, para probar la lógica real de la app sin navegador.
+// Carga la app en un contexto aislado, con un DOM y un localStorage falsos, para
+// probar su lógica real sin navegador. Sirve para la versión actual (módulos) y
+// para la publicada antes de separar el código (un solo <script>).
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 
 const RAIZ = path.join(__dirname, '..', '..');
+const ENTRADA = /<script type="module" src="([^"]+)"><\/script>/;
+const DECLARA = /^(export )?(?:async )?(?:function|const|let) (\w+)/gm;
 
 class FakeStorage {
   constructor() { this.m = new Map(); this.fallarEnClave = null; }
@@ -22,7 +25,7 @@ class FakeStorage {
 
 function elemento() {
   return {
-    value: '', textContent: '', innerHTML: '', type: 'password', selectedIndex: 0,
+    value: '', textContent: '', innerHTML: '', type: 'password', selectedIndex: 0, hidden: false,
     style: {}, dataset: {}, files: [],
     classList: { add() { }, remove() { }, toggle() { }, contains: () => false },
     appendChild() { }, addEventListener() { }, focus() { }, click() { },
@@ -32,45 +35,100 @@ function elemento() {
 // Deja terminar las escrituras que la app lanza sin esperar (el registro cifrado).
 const asentar = () => new Promise(r => setTimeout(r, 60));
 
-async function cargarApp({ html, storage = new FakeStorage() } = {}) {
+// `todoVisible` exporta además lo privado de cada archivo, para que las pruebas
+// lo alcancen. Sin eso se enlaza exactamente lo que verá el navegador.
+async function cargarModulos(ctx, entrada, todoVisible) {
+  const cache = new Map();
+  const cargar = ruta => {
+    let m = cache.get(ruta);
+    if (m) return m;
+    let fuente = fs.readFileSync(ruta, 'utf8');
+    if (todoVisible) {
+      const privados = [...fuente.matchAll(DECLARA)].filter(d => !d[1]).map(d => d[2]);
+      if (privados.length) fuente += `\nexport { ${privados.join(', ')} };\n`;
+    }
+    m = new vm.SourceTextModule(fuente, { context: ctx, identifier: ruta });
+    cache.set(ruta, m);
+    return m;
+  };
+  const principal = cargar(entrada);
+  await principal.link((pedido, desde) => cargar(path.resolve(path.dirname(desde.identifier), pedido)));
+  await principal.evaluate();
+  return cache;
+}
+
+async function cargarApp({ html, storage = new FakeStorage(), todoVisible = true, serviceWorker } = {}) {
   const fuente = html ?? fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
-  const script = [...fuente.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1];
 
   const elementos = new Map();
   const el = id => { if (!elementos.has(id)) elementos.set(id, elemento()); return elementos.get(id); };
   const pestanas = Array.from({ length: 6 }, elemento);
   const descargas = [];
+  const escuchas = {};
+  const deVentana = {};
+  let recargas = 0;
+  const ganchos = { despuesDeDerivar: null };
 
   class URLFalsa extends URL {
     static createObjectURL() { return 'blob:prueba'; }
     static revokeObjectURL() { }
   }
+  const subtle = {
+    importKey: (...a) => webcrypto.subtle.importKey(...a),
+    encrypt: (...a) => webcrypto.subtle.encrypt(...a),
+    decrypt: (...a) => webcrypto.subtle.decrypt(...a),
+    async deriveKey(...a) { const k = await webcrypto.subtle.deriveKey(...a); ganchos.despuesDeDerivar?.(); return k; },
+  };
   const ctx = vm.createContext({
     document: {
       hidden: false,
       getElementById: el,
       querySelectorAll: sel => (sel === '.tab' ? pestanas : []),
       createElement: elemento,
-      addEventListener() { }, removeEventListener() { },
+      addEventListener(tipo, fn) { (escuchas[tipo] ||= []).push(fn); },
+      removeEventListener() { },
     },
     localStorage: storage,
-    navigator: { clipboard: { writeText: async () => { } } },
-    crypto: webcrypto,
+    navigator: { clipboard: { writeText: async () => { } }, ...(serviceWorker && { serviceWorker }) },
+    location: { reload() { recargas++; } },
+    crypto: { subtle, getRandomValues: a => webcrypto.getRandomValues(a), randomUUID: () => webcrypto.randomUUID() },
     TextEncoder, TextDecoder, atob, btoa, URL: URLFalsa,
     Blob: class { constructor(partes) { descargas.push(partes.join('')); } },
     FileReader: class { readAsText(f) { this.onload({ target: { result: f.contenido } }); } },
     setTimeout: () => 0, clearTimeout() { }, setInterval: () => 0, clearInterval() { },
+    addEventListener(tipo, fn) { (deVentana[tipo] ||= []).push(fn); },
     confirm: () => true, console,
   });
   ctx.window = ctx;
 
-  const run = code => vm.runInContext(code, ctx);
-  run(script);
+  let run = code => vm.runInContext(code, ctx);
+  const modulo = fuente.match(ENTRADA);
+  if (modulo) {
+    const cache = await cargarModulos(ctx, path.join(RAIZ, modulo[1]), todoVisible);
+    // Un solo lugar desde donde las pruebas ven las funciones y el estado.
+    const alcance = Object.create(null);
+    for (const m of cache.values()) {
+      for (const nombre of Object.keys(m.namespace)) Object.defineProperty(alcance, nombre, { get: () => m.namespace[nombre] });
+    }
+    const estado = alcance.estado;
+    for (const k of Object.keys(estado)) Object.defineProperty(alcance, k, { get: () => estado[k], set: v => { estado[k] = v; } });
+    ctx.__alcance = alcance;
+    run = code => vm.runInContext(`with (__alcance) {\n${code}\n}`, ctx);
+  } else {
+    run([...fuente.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1]);
+  }
   await asentar();
 
   const lit = v => JSON.stringify(v);
   const app = {
-    run, el, storage, descargas, html: fuente, asentar,
+    run, el, storage, descargas, html: fuente, asentar, ganchos,
+    recargas: () => recargas,
+    ventana(tipo) { for (const fn of deVentana[tipo] || []) fn(); },
+    // Dispara un evento como si viniera de un elemento con esos data-*.
+    emitir(tipo, dataset, extra = {}) {
+      const objetivo = { dataset };
+      for (const fn of escuchas[tipo] || []) fn({ ...extra, target: { closest: sel => (dataset[sel.slice(6, -1)] ? objetivo : null) } });
+    },
     async crearBoveda(clave) {
       run(`masterTemp = ${lit(clave)}`);
       await run('doSetupComplete()');

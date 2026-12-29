@@ -51,7 +51,7 @@ Lo que lo distingue: **todo se cifra localmente con AES-256-GCM y la contraseña
 
 **HTML5 + CSS3 + JavaScript vanilla + Web Crypto API. Cero frameworks, cero build, cero backend.**
 
-Toda la app es un solo `index.html`. No hay `npm install`, no hay bundler, no hay paso de compilación: abrís el archivo y funciona. La criptografía la hace el navegador con primitivas nativas, no una librería de terceros.
+El código está separado en módulos de JavaScript por lo que hace cada uno. No hay `npm install`, no hay bundler, no hay paso de compilación: lo que está en el repositorio es lo que corre. La criptografía la hace el navegador con primitivas nativas, no una librería de terceros.
 
 <details>
 <summary><b>Por qué</b> (clic para abrir)</summary>
@@ -72,63 +72,54 @@ Toda la app es un solo `index.html`. No hay `npm install`, no hay bundler, no ha
 ## Estructura
 
 ```
-obsidian/
-├── index.html              La app entera: lógica, estilos y markup (~82 KB)
-├── terminal-site.html      Landing page (estética terminal) que enlaza a la app
-├── sw.js                   Service worker: cachea assets propios, habilita offline
-├── manifest.json           Configuración PWA (nombre, íconos, colores)
-├── icon.svg                Ícono de la app
-│
-├── vercel.json             Cabeceras de seguridad para Vercel
-├── _headers                Equivalente para Netlify
-│
-├── AUDITORIA-SEGURIDAD.md  Informe de auditoría (hallazgos y correcciones)
-└── README.md               Este archivo
+index.html        Solo las pantallas: sin código adentro
+sw.js             Sin conexión y actualizaciones (tiene que estar en la raíz)
+manifest.json     Datos para instalarla como app
+vercel.json       Cabeceras de seguridad
+css/              Estilos, un archivo por zona
+js/
+  app.js          Arranque
+  acciones.js     Qué hace cada botón y campo
+  estado.js       Lo que hay en memoria mientras está abierta
+  cifrado/        PBKDF2 y AES-256-GCM
+  datos/          Bóveda guardada, preferencias y registro
+  sesion/         Claves, bloqueo e inactividad
+  pantallas/      Una por pantalla o pestaña
+  ui/             Diálogo, avisos, portapapeles y medidor
+  pwa/            Instalación y aviso de versión nueva
+icons/            Ícono
+landing/          Página de presentación (se publica aparte)
+tests/            Pruebas
+docs/             Diseño, planes y auditoría
 ```
 
-> **Nota:** casi todo vive en `index.html`. La lógica está organizada en funciones como `renderList()` (bóveda), `unlockMaster()` (desbloqueo), `lockVault()` (bloqueo y limpieza) e `importBackup()` (restauración). La auditoría documenta cada una.
+**Reglas del orden** (las comprueban las pruebas): `cifrado/` y `datos/` no dependen de las pantallas; cada archivo importa lo que usa; el HTML no lleva código.
 
 ---
 
 ## Desarrollo
 
-**Requisitos:** un navegador moderno y un servidor estático local. Nada de Node, nada de dependencias.
-
-1. Cloná el repo.
-2. Serví la carpeta con cualquier servidor estático (hace falta para que el service worker y la Web Crypto API funcionen; abrir el archivo con `file://` no alcanza).
-3. Abrí `http://localhost:8000` (o el puerto que uses).
+**Requisitos:** un navegador moderno y un servidor estático local. Node solo para las pruebas; sin dependencias.
 
 | Para | Hacé |
 |---|---|
-| Levantar local | `python3 -m http.server 8000` |
-| Alternativa Node | `npx serve` |
-| Ver la app | Abrí `index.html` vía `localhost` |
-| Ver la landing | Abrí `terminal-site.html` |
+| Levantar local | `python -m http.server 8000` y abrí `http://localhost:8000` |
+| Correr las pruebas | `npm test` |
+| Ver la landing | Abrí `landing/index.html` |
 
-### ⚠️ Advertencia importante del flujo
+Abrir `index.html` con `file://` no funciona: el navegador no carga módulos así.
 
-El service worker (`sw.js`) cachea de forma agresiva. Si editás `index.html` o los estilos y no ves los cambios, es la caché vieja del service worker. Subí el número de versión para forzar la actualización:
+### Al cambiar un archivo de la app
 
-```js
-// sw.js — al tocar cualquier asset, subí la versión
-const CACHE = 'obsidian-v3';   // → 'obsidian-v4'
-```
-
-Al activarse, el nuevo worker borra las cachés viejas automáticamente. En desarrollo también podés usar "Update on reload" en la pestaña *Application* de las DevTools.
+Subí el número en `sw.js` (`const CACHE = 'obsidian-vN'`) y, si el archivo es nuevo, sumalo a `ASSETS`. Las pruebas avisan si falta en la lista. Quien ya usa la app ve «Hay una versión nueva» y elige cuándo actualizar.
 
 ---
 
 ## Publicar
 
-El deploy es de sitio estático puro. Está funcionando en Vercel y en Netlify:
+Vercel publica solo lo que llega a `main`. No hay comando de build y las cabeceras salen de `vercel.json`. Antes de unir a `main`: `npm test`.
 
-1. Conectá el repo a **Vercel** o **Netlify** (o subí los archivos por FTP a cualquier hosting estático).
-2. No hay comando de build: el *output directory* es la raíz.
-3. Las cabeceras de seguridad se aplican solas —`vercel.json` en Vercel, `_headers` en Netlify.
-
-Después de eso queda todo automático: cada push redeploya y el service worker actualiza a los usuarios en la siguiente visita.
-
-🔗 **App:** https://obsidians-web.vercel.app/ · 🔗 **Landing:** https://obsidiansecure.netlify.app/
+🔗 **App:** https://obsidianapp.vercel.app/ · 🔗 **Presentación:** https://obsidians-web.vercel.app/
 
 ---
 
@@ -185,9 +176,9 @@ Hacelo cada vez que toques `index.html`, `manifest.json` o `icon.svg`. Al activa
 
 <br>
 
-Antes de tocar cualquier cosa que renderice datos del usuario o maneje la clave, leé `AUDITORIA-SEGURIDAD.md`. Documenta 20 hallazgos ya corregidos y las trampas exactas de cada función.
+Antes de tocar cualquier cosa que renderice datos del usuario o maneje la clave, leé [`docs/AUDITORIA-SEGURIDAD.md`](docs/AUDITORIA-SEGURIDAD.md). Documenta 20 hallazgos ya corregidos y las trampas exactas de cada función.
 
-> ⚠️ La CSP actual necesita `'unsafe-inline'` porque el JS está embebido y usa `onclick`. Con eso, la CSP **no bloquea la ejecución de un XSS**, solo su exfiltración. Si agregás código que interpola datos del usuario en `innerHTML`, pasalo **siempre** por la función `esc()`. Es el vector más peligroso en un gestor de contraseñas.
+> La CSP solo permite ejecutar archivos de la app (`script-src 'self'`). Aun así, todo dato del usuario que vaya a `innerHTML` pasa **siempre** por `esc()`.
 
 </details>
 
@@ -195,12 +186,12 @@ Antes de tocar cualquier cosa que renderice datos del usuario o maneje la clave,
 
 ## Roadmap
 
-Los cuatro pendientes salen directo de la auditoría (sección "Pendientes — requieren refactor"). Ordenados por lo que más rinde:
+Los pendientes salen de la auditoría y del [diseño](docs/superpowers/specs/2026-12-29-obsidian-design.md):
 
-- [ ] **Sacar el JS a un archivo externo** y reemplazar los `onclick` inline por `addEventListener`, para poder pasar a `script-src 'self'` sin `'unsafe-inline'` y cerrar el vector de XSS entero.
-- [ ] **Self-hostear iconos y fuentes** (bootstrap-icons + Google Fonts) → elimina dos orígenes de la CSP, corta el riesgo de cadena de suministro y cumple de verdad la promesa offline.
-- [ ] **Evaluar Argon2id vía WebAssembly** como reemplazo de PBKDF2 (resistente a memoria, más fuerte contra ataques con GPU).
-- [ ] **Considerar IndexedDB con `CryptoKey` no extraíble**, para que ni un XSS pueda leer el material de clave.
+- [x] Separar el código en archivos y prohibir el código dentro del HTML.
+- [ ] **Servir iconos y fuentes desde la app**, para no depender de terceros.
+- [ ] **Argon2id** como reemplazo de PBKDF2.
+- [ ] Copia cifrada en la nube, códigos de recuperación y app para Android.
 
 ---
 

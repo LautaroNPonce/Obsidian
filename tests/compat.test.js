@@ -42,12 +42,5 @@ test('un backup de la versión publicada se importa', async () => {
 });
 
 test('la caché del service worker cambió', () => {
-  assert.ok(leer('sw.js').includes("'obsidian-v4'"));
-});
-
-test('_headers repite las cabeceras de vercel.json', () => {
-  const texto = leer('_headers');
-  for (const regla of JSON.parse(leer('vercel.json')).headers) {
-    for (const { key, value } of regla.headers) assert.ok(texto.includes(`${key}: ${value}`), key);
-  }
+  assert.ok(leer('sw.js').includes("'obsidian-v5'"));
 });

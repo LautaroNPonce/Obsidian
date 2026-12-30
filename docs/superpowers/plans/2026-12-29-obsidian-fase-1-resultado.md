@@ -1,6 +1,6 @@
 # Etapa 1: código ordenado en carpetas
 
-Estado: programada y revisada en la rama `etapa-1`. **No se subió ni se publicó.**
+Estado: **publicada en Vercel el 29/12/2026.**
 
 ## Qué cambió
 

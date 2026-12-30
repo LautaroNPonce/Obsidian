@@ -481,3 +481,42 @@ test('después de 5 claves equivocadas hay que esperar', async () => {
   assert.match(app.el('lock-err').textContent, /Esperá/);
   assert.equal(app.run('ck === null'), true);
 });
+
+// Llama a `fn` una vez, cuando ya se está calculando la llave.
+const alDerivar = (app, fn) => { app.ganchos.despuesDeDerivar = () => { app.ganchos.despuesDeDerivar = null; fn(); }; };
+
+test('cancelar con la llave ya calculada no escribe nada', async () => {
+  const app = await cargarApp();
+  await hastaLaComprobacion(app);
+  let cancelado = false;
+  alDerivar(app, () => { cancelado = true; app.run('cancelarFlujo()'); });
+  await app.run('comprobarCodigos()'); await app.asentar();
+  assert.ok(cancelado);
+  assert.equal(app.storage.getItem('vlt_e7'), null);
+});
+
+test('volver atrás con el backup ya abriéndose no lo restaura', async () => {
+  const { app, codigos } = await conBoveda();
+  const copia = await exportar(app);
+  const otro = await cargarApp();
+  otro.run('irRestaurar()');
+  await elegirArchivo(otro, copia);
+  otro.el('res-clave').value = VIEJA;
+  otro.el('res-equipo').value = codigos.equipo;
+  let cancelado = false;
+  alDerivar(otro, () => { cancelado = true; otro.run('cancelarFlujo()'); });
+  await otro.run('doRestaurar()'); await otro.asentar();
+  assert.ok(cancelado);
+  assert.equal(otro.storage.getItem('vlt_e7'), null);
+});
+
+test('un código guardado equivocado se reemplaza por el escrito', async () => {
+  const { app, storage, codigos } = await conBoveda();
+  const otra = await conBoveda();
+  app.run('lockVault()'); await app.asentar();
+  storage.setItem('vlt_q7', otra.codigos.equipo);
+  app.el('lock-equipo').value = codigos.equipo;
+  await app.desbloquear(VIEJA);
+  assert.equal(sitios(app), 'Ejemplo');
+  assert.equal(storage.getItem('vlt_q7'), codigos.equipo);
+});

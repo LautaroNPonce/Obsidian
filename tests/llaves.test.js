@@ -66,3 +66,24 @@ test('la clave maestra pide 14 caracteres o 4 palabras', async () => {
   for (const p of ['Caballo-Verde-42-Luna', 'gato sol pan mar', 'abcdefghij1234']) assert.ok(acepta(p), p);
   for (const p of ['Corta-1!', 'aaaaaaaaaaaaaaaaaa', 'sol sol sol sol', 'a b c d e']) assert.ok(!acepta(p), p);
 });
+
+// Un sobre fijo: si cambia cómo se derivan las llaves, las bóvedas ya creadas
+// dejarían de abrir. Esto lo detecta antes de publicar.
+test('un sobre creado hoy se tiene que poder abrir siempre', async () => {
+  const app = await cargarApp();
+  const abre = await app.run(`(async () => {
+    const s = ${JSON.stringify(require('./helpers/sobre-fijo.json'))};
+    const a = await abrirConClave(s.sobre, s.clave, new Uint8Array(s.equipo));
+    const b = await abrirConRecuperacion(s.sobre, new Uint8Array(s.recuperacion));
+    return [Array.from(a).join(), Array.from(b).join()];
+  })()`);
+  assert.equal(abre[0], abre[1]);
+  assert.equal(abre[0], require('./helpers/sobre-fijo.json').llave.join());
+});
+
+test('un sobre con pasadas desmedidas se rechaza', async () => {
+  const app = await cargarApp();
+  const s = require('./helpers/sobre-fijo.json').sobre;
+  assert.equal(app.run(`sobreValido(${JSON.stringify(s)})`), true);
+  assert.equal(app.run(`sobreValido(${JSON.stringify({ ...s, kdf: { ...s.kdf, t: 1000 } })})`), false);
+});

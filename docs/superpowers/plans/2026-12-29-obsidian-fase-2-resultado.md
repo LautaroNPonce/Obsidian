@@ -1,6 +1,6 @@
 # Etapa 2: cifrado nuevo, códigos en papel y recuperación
 
-Estado: programada y revisada en la rama `etapa-2`. **No se subió ni se publicó.**
+Estado: **publicada en Vercel el 29/12/2026.** La auditoría completa queda para el final de todas las etapas.
 
 ## Qué cambia para vos
 
@@ -35,9 +35,9 @@ En la PC, abrir <http://localhost:8000> en una ventana de incógnito, con **cont
 
 Un subagente revisó dos veces. La primera encontró un caso grave (con dos ventanas abiertas se podía perder la bóveda) y seis importantes; todos se corrigieron salvo uno, que es una decisión tuya (abajo). La segunda no encontró nada grave ni importante. Los arreglos menores que se hicieron después se comprobaron con pruebas, sin otra revisión.
 
-## Para decidir
+## Cómo quedó la comprobación
 
-Al comprobar los códigos se escriben solo los **últimos 4 caracteres** de cada uno. Si copiaste mal otra parte, te enterás recién cuando lo necesitás. La alternativa es escribir los dos códigos completos (56 caracteres en total), que detecta cualquier error.
+Al comprobar los códigos se escriben los **últimos 4 caracteres** de cada uno y la contraseña maestra. Un error al copiar el resto se nota recién al usar el código. Se puede cambiar para que pida los dos completos.
 
 ## Pendiente, de menor importancia
 
@@ -48,10 +48,11 @@ Al comprobar los códigos se escriben solo los **últimos 4 caracteres** de cada
 - Si Android cierra la app mientras anotás códigos nuevos, al volver no avisa que no sirven. Valen recién cuando completás la comprobación.
 - Al pasar la bóveda de formato, quien agarre el celular justo después de que escribas tu clave podría elegir la suya. No dejes el celular a medio camino.
 
-## Antes de publicar
+## En el celular, en este orden
 
-1. Desactivar Netlify.
-2. Exportar un backup desde el celular.
-3. Después de publicar, tocar «Actualizar» en el aviso de versión nueva.
-   **No volver a la versión anterior en Vercel:** no ve las bóvedas nuevas. Si algo falla, se corrige hacia adelante.
-4. Tener papel y lapicera: al desbloquear va a pedir los códigos.
+1. Abrí la app. Si aparece «Hay una versión nueva», **no toques todavía**: desbloqueá y exportá un backup.
+2. Tené papel y lapicera y tocá «Actualizar».
+3. Desbloqueá, elegí la clave maestra y anotá los dos códigos.
+4. Exportá un backup nuevo.
+
+**No volver a la versión anterior en Vercel:** no ve las bóvedas nuevas. Si algo falla, se corrige hacia adelante.

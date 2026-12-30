@@ -20,10 +20,10 @@ test('una bóveda ilegible no se reemplaza', async () => {
   const app = await cargarApp();
   await app.crearBoveda(VIEJA);
   app.run('lockVault()');
-  const rota = 'AAAA' + app.storage.getItem('vlt_v6').slice(4);
-  app.storage.setItem('vlt_v6', rota);
+  const rota = 'AAAA' + app.storage.getItem('vlt_v7').slice(4);
+  app.storage.setItem('vlt_v7', rota);
   await app.desbloquear(VIEJA);
-  assert.equal(app.storage.getItem('vlt_v6'), rota);
+  assert.equal(app.storage.getItem('vlt_v7'), rota);
   assert.match(app.el('lock-err').textContent, /No se pudo leer/);
   assert.equal(app.storage.getItem('vlt_f6'), null);
   assert.equal(app.run('ck === null'), true);
@@ -34,7 +34,7 @@ test('una pestaña con la clave vieja no pisa a la nueva', async () => {
   await b.cambiarClave(NUEVA);
   const antes = storage.copia();
   await a.agregar({ site: 'Tarde', pass: 'abc123XYZ!' });
-  assert.equal(storage.getItem('vlt_v6'), antes.get('vlt_v6'));
+  assert.equal(storage.getItem('vlt_v7'), antes.get('vlt_v7'));
   assert.equal(a.run('ck === null'), true);
   assert.match(a.el('toast-msg').textContent, /otra ventana.*no se guardó/);
 });
@@ -53,7 +53,7 @@ test('una pestaña vieja no puede volver a cambiar la clave', async () => {
   await b.cambiarClave(NUEVA);
   const antes = storage.copia();
   await a.cambiarClave('Tercera-Clave-7-Mar');
-  assert.equal(storage.getItem('vlt_v6'), antes.get('vlt_v6'));
+  assert.equal(storage.getItem('vlt_v7'), antes.get('vlt_v7'));
   assert.equal(storage.getItem('vlt_e7'), antes.get('vlt_e7'));
 });
 

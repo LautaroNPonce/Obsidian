@@ -1,7 +1,7 @@
 // Celular nuevo: traer la bóveda desde un archivo .vault. Nunca pisa una existente.
 import { leerCodigo, textoDeCodigo } from '../cifrado/codigos.js';
 import { adec } from '../cifrado/cifrado.js';
-import { abrirConClave, llaveDeBoveda } from '../cifrado/sobre.js';
+import { abrirConClave, abrirConRecuperacion, llaveDeBoveda } from '../cifrado/sobre.js';
 import { K, escribirTodoONada, foto, saveCfg, sigueIgual } from '../datos/almacen.js';
 import { leerArchivo } from '../datos/archivo-backup.js';
 import { hayBoveda, normalizar } from '../datos/boveda.js';
@@ -17,6 +17,7 @@ export function irRestaurar() {
   estado.archivo = null; estado.pendiente = null;
   vaciarCamposDeAcceso();
   document.getElementById('res-equipo-wrap').hidden = false;
+  document.getElementById('res-rec-wrap').hidden = false;
   showS('s-restaurar');
 }
 export function elegirBackup(input) {
@@ -26,8 +27,10 @@ export function elegirBackup(input) {
     estado.archivo = leerArchivo(e.target.result);
     document.getElementById('res-err').textContent = estado.archivo ? '' : 'Archivo inválido o dañado.';
     document.getElementById('res-nombre').textContent = estado.archivo ? file.name : '';
-    // Los backups anteriores no tienen código de dispositivo.
-    document.getElementById('res-equipo-wrap').hidden = estado.archivo?.formato === 'anterior';
+    // Los backups anteriores no tienen códigos.
+    const anterior = estado.archivo?.formato === 'anterior';
+    document.getElementById('res-equipo-wrap').hidden = anterior;
+    document.getElementById('res-rec-wrap').hidden = anterior;
   };
   reader.readAsText(file); input.value = '';
 }
@@ -35,20 +38,36 @@ export async function doRestaurar() {
   if (estado.ocupado) return;
   const err = document.getElementById('res-err'), archivo = estado.archivo;
   if (!archivo) { err.textContent = 'Elegí primero el archivo .vault.'; return; }
-  const clave = document.getElementById('res-clave').value; if (!clave) return;
+  const clave = document.getElementById('res-clave').value;
+  const conCodigo = archivo.formato === 'nuevo' ? document.getElementById('res-rec').value.trim() : '';
+  if (!clave && !conCodigo) return;
   if (hayBoveda()) return mostrarBloqueo();
   estado.ocupado = true; err.textContent = 'Abriendo…';
+  const turno = estado.turnoFlujo; // «Volver» o bloquear lo cambian
+  // Abre el archivo y deja sus datos pendientes de una clave y códigos nuevos.
+  const pedirClaveNueva = async (llave, antes) => {
+    const vaults = normalizar(await adec(llave, archivo.vaults));
+    if (turno !== estado.turnoFlujo) return;
+    estado.pendiente = { modo: 'restaurar', foto: antes, datos: { vaults, registro: [], borrador: null } };
+    estado.archivo = null;
+    vaciarCamposDeAcceso();
+    mostrarPaso1();
+  };
   try {
     await ceder();
     const antes = foto();
     if (archivo.formato === 'anterior') {
       const r = await abrirAnterior(clave, { v: archivo.vaults, salt: archivo.salt, iter: archivo.iter });
       if (!r?.llave) { err.textContent = 'Contraseña incorrecta para este backup.'; return; }
-      const vaults = normalizar(await adec(r.llave, archivo.vaults));
-      estado.pendiente = { modo: 'restaurar', foto: antes, datos: { vaults, registro: [], borrador: null } };
-      estado.archivo = null;
-      vaciarCamposDeAcceso();
-      return mostrarPaso1();
+      return await pedirClaveNueva(r.llave, antes);
+    }
+    if (conCodigo) {
+      const codigo = await leerCodigo('recuperacion', conCodigo);
+      if (!codigo) { err.textContent = 'Revisá el código de recuperación: son 28 letras y números.'; return; }
+      let abierta;
+      try { abierta = await llaveDeBoveda(await abrirConRecuperacion(archivo.llaves, codigo)); }
+      catch { err.textContent = 'Ese código de recuperación no es el de este backup.'; return; }
+      return await pedirClaveNueva(abierta, antes);
     }
     const equipo = await leerCodigo('equipo', document.getElementById('res-equipo').value);
     if (!equipo) { err.textContent = 'Revisá el código de dispositivo: son 28 letras y números.'; return; }
@@ -57,7 +76,7 @@ export async function doRestaurar() {
     catch { err.textContent = 'La clave o el código no son los de este backup.'; return; }
     await adec(llave, archivo.vaults); // antes de escribir: que de verdad abra
     const texto = await textoDeCodigo('equipo', equipo);
-    if (estado.archivo !== archivo || !sigueIgual(antes) || hayBoveda()) return;
+    if (turno !== estado.turnoFlujo || estado.archivo !== archivo || !sigueIgual(antes) || hayBoveda()) return;
     escribirTodoONada({
       [K.V]: archivo.vaults, [K.DEV]: texto, [K.ENV]: JSON.stringify(archivo.llaves),
       [K.LOG]: null, [K.DRAFT]: null, [K.SALT]: null, [K.ITER]: null, [K.CHK]: null, [K.FAIL]: null,

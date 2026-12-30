@@ -37,7 +37,11 @@ function conectarEventos() {
     else if (estado.ck && hiddenAt && Date.now() - hiddenAt > 60000) { lockVault(); showToast('Bloqueado por inactividad', '#f59e0b'); }
     // Sin sesión abierta, lo que quedó a medias se descarta más tarde: anotar en
     // papel apaga la pantalla y no debe perder el paso.
-    else if (estado.pendiente && hiddenAt && Date.now() - hiddenAt > 600000) cancelarFlujo();
+    else if (estado.pendiente && hiddenAt && Date.now() - hiddenAt > 600000) {
+      const anotados = !!estado.pendiente.codigos;
+      cancelarFlujo();
+      if (anotados) showToast('Pasó demasiado tiempo: los códigos que anotaste no sirven.', '#f59e0b');
+    }
   });
 }
 

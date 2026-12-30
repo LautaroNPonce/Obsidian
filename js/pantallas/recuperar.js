@@ -12,6 +12,7 @@ export async function doRecuperar() {
   if (estado.ocupado) return;
   const err = document.getElementById('rec-err');
   estado.ocupado = true;
+  const turno = estado.turnoFlujo; // «Volver» o bloquear lo cambian
   try {
     const sobre = leerSobre(), antes = foto();
     const codigo = await leerCodigo('recuperacion', document.getElementById('rec-inp').value);
@@ -21,7 +22,9 @@ export async function doRecuperar() {
     let llave;
     try { llave = await llaveDeBoveda(await abrirConRecuperacion(sobre, codigo)); }
     catch { err.textContent = 'Ese código no es el de esta bóveda.'; return; }
-    estado.pendiente = { modo: 'recuperar', foto: antes, datos: await leerTodo(llave) };
+    const datos = await leerTodo(llave);
+    if (turno !== estado.turnoFlujo) return;
+    estado.pendiente = { modo: 'recuperar', foto: antes, datos };
     vaciarCamposDeAcceso();
     mostrarPaso1();
   } catch { err.textContent = 'No se pudo leer la bóveda guardada. No se borró ni se cambió nada.'; }

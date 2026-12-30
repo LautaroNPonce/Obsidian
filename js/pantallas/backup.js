@@ -51,7 +51,9 @@ async function llaveDelArchivo(archivo, clave) {
     if (!equipo) { showToast('Revisá el código de dispositivo', '#ef4444'); return null; }
     try { return await llaveDeBoveda(await abrirConClave(archivo.llaves, clave, equipo)); } catch { }
   }
-  showToast('Contraseña o código incorrectos para este backup', '#ef4444');
+  const deAntes = archivo.formato === 'nuevo' && archivo.llaves.id !== idLlave();
+  showToast(deAntes ? 'No abrió. Si el backup es anterior, usá la contraseña y el código de dispositivo de ese momento.'
+    : 'Contraseña o código incorrectos para este backup', '#ef4444');
   return null;
 }
 async function doImportar() {
@@ -67,6 +69,9 @@ async function doImportar() {
     const escrito = await enSerie(async () => {
       const vale = () => estado.ck === anterior && turno === estado.turnoModal && idLlave() === estado.vistoLlave;
       if (!vale()) return false;
+      // No se reemplaza una bóveda que esta sesión ya no puede leer.
+      const actual = localStorage.getItem(K.V);
+      if (actual) await adec(anterior, actual);
       const cifrada = await aenc(anterior, datos);
       if (!vale()) return false;
       escribirTodoONada({ [K.V]: cifrada, [K.DRAFT]: null });

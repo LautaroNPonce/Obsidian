@@ -108,7 +108,7 @@ test('guardar una edición de una entrada ya borrada no pierde la contraseña', 
 
 test('si no se puede guardar, lo dice y conserva lo escrito', async () => {
   const app = await conBoveda();
-  app.storage.fallarEnClave = 'vlt_v6';
+  app.storage.fallarEnClave = 'vlt_v7';
   await app.agregar({ site: 'SinLugar', pass: 'abc123XYZ!' });
   assert.match(aviso(app), /No se pudo guardar/);
   assert.equal(app.el('f-site').value, 'SinLugar');
@@ -264,7 +264,7 @@ test('bloquear mientras se calcula la clave nueva no escribe nada', async () => 
   await app.run('scNext()');
   await app.asentar();
   assert.ok(bloqueos > 0);
-  for (const k of ['vlt_v6', 'vlt_e7', 'vlt_q7']) assert.equal(app.storage.getItem(k), antes.get(k), k);
+  for (const k of ['vlt_v7', 'vlt_e7', 'vlt_q7']) assert.equal(app.storage.getItem(k), antes.get(k), k);
 });
 
 test('borrar o vaciar pide la contraseña correcta', async () => {

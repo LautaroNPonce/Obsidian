@@ -18,7 +18,7 @@
 | Por clave maestra | Argon2id (64 MiB, 3 pasadas) + código de dispositivo → HKDF → envuelve la llave |
 | Por recuperación | Código de recuperación → HKDF → envuelve la llave |
 | Códigos | 128 bits + 2 letras de control, 7 grupos de 4, sin O/I/L/U |
-| Guardado | `vlt_e7` (sobre), `vlt_q7` (código de dispositivo), `vlt_v6` (bóveda) |
+| Guardado | `vlt_e7` (sobre), `vlt_q7` (código de dispositivo), `vlt_v7` (bóveda; `vlt_v6` es la anterior y se borra al pasar) |
 
 ## Flujos
 

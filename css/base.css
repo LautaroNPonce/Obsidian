@@ -60,6 +60,10 @@ body {
 .screen.active {
   display: flex;
 }
+/* En pantallas angostas el campo se achica y el ojo queda adentro. */
+.irow .minp {
+  min-width: 0;
+}
 /* Algunas cajas usan display:flex, que taparía el atributo hidden. */
 [hidden] {
   display: none !important;

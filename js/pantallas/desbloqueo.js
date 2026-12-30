@@ -38,24 +38,22 @@ export async function unlockMaster() {
   finally { estado.ocupado = false; }
 }
 async function abrir(p, errEl) {
-  // Con sal guardada hay (o una versión anterior escribió encima) una bóveda
-  // del formato anterior: se abre así y se vuelve a pasar al nuevo.
-  if (formato() === 'anterior' || localStorage.getItem(K.SALT)) {
+  // Bóveda del formato anterior: se abre así y se pasa al nuevo.
+  if (formato() === 'anterior') {
     const antes = foto();
     const r = await abrirAnterior(p);
     if (r?.ilegible) { errEl.textContent = ILEGIBLE; return; }
-    if (r) {
-      estado.pendiente = { modo: 'anterior', foto: antes, datos: await leerTodo(r.llave) };
-      localStorage.removeItem(K.FAIL);
-      vaciarCamposDeAcceso();
-      return mostrarPaso1();
-    }
-    if (formato() === 'anterior') return contarFallo(errEl);
+    if (!r) return contarFallo(errEl);
+    estado.pendiente = { modo: 'anterior', foto: antes, datos: await leerTodo(r.llave) };
+    localStorage.removeItem(K.FAIL);
+    vaciarCamposDeAcceso();
+    return mostrarPaso1();
   }
   const sobre = leerSobre();
   if (!sobre) { errEl.textContent = ILEGIBLE; return; }
-  const guardado = localStorage.getItem(K.DEV);
-  const equipo = await leerCodigo('equipo', guardado || document.getElementById('lock-equipo').value);
+  // Lo escrito manda: así se reemplaza un código guardado que se dañó.
+  const guardado = localStorage.getItem(K.DEV) || '';
+  const equipo = await leerCodigo('equipo', document.getElementById('lock-equipo').value) || await leerCodigo('equipo', guardado);
   if (!equipo) {
     document.getElementById('lock-equipo-wrap').hidden = false;
     errEl.textContent = 'Escribí tu código de dispositivo, el del papel.'; return;
@@ -66,7 +64,8 @@ async function abrir(p, errEl) {
     if (!guardado) document.getElementById('lock-equipo-wrap').hidden = false;
     return contarFallo(errEl);
   }
-  if (!guardado) { try { localStorage.setItem(K.DEV, await textoDeCodigo('equipo', equipo)); } catch { } }
+  const texto = await textoDeCodigo('equipo', equipo);
+  if (texto !== guardado) { try { localStorage.setItem(K.DEV, texto); } catch { } }
   estado.ck = await llaveDeBoveda(cruda);
   localStorage.removeItem(K.FAIL);
   try { await openMain(); } catch (e) { estado.ck = null; throw e; }

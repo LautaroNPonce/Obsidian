@@ -33,11 +33,11 @@ test('la instalación nunca pisa una bóveda existente', async () => {
   const app = await conBoveda();
   const antes = app.storage.copia();
   await app.crearBoveda(NUEVA);
-  assert.equal(app.storage.getItem('vlt_v6'), antes.get('vlt_v6'));
+  assert.equal(app.storage.getItem('vlt_v7'), antes.get('vlt_v7'));
   assert.equal(app.storage.getItem('vlt_e7'), antes.get('vlt_e7'));
 });
 
-const CLAVES_DE_APERTURA = ['vlt_v6', 'vlt_e7', 'vlt_q7'];
+const CLAVES_DE_APERTURA = ['vlt_v7', 'vlt_e7', 'vlt_q7'];
 const igualQueAntes = (app, antes) => {
   for (const k of CLAVES_DE_APERTURA) assert.equal(app.storage.getItem(k), antes.get(k), k);
 };
@@ -77,7 +77,7 @@ test('si falla la importación, la bóveda anterior sigue abriendo', async () =>
   await otra.run('exportBackup()');
   const app = await conBoveda();
   const antes = app.storage.copia();
-  app.storage.fallarEnClave = 'vlt_v6';
+  app.storage.fallarEnClave = 'vlt_v7';
   await app.importar(otra.descargas[0], NUEVA, otra.storage.getItem('vlt_q7'));
   igualQueAntes(app, antes);
   await sigueAbriendo(app, VIEJA);

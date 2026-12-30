@@ -158,6 +158,7 @@ async function cargarApp({ html, storage = new FakeStorage(), todoVisible = true
       if (!c) return null;
       el('cod-chk-equipo').value = c.equipo.texto.slice(-4);
       el('cod-chk-rec').value = c.recuperacion.texto.slice(-4);
+      el('cod-chk-clave').value = run('pendiente.clave');
       await run('comprobarCodigos()');
       await asentar();
       return { equipo: c.equipo.texto, recuperacion: c.recuperacion.texto };

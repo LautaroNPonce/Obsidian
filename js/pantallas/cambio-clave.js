@@ -13,7 +13,7 @@ import { showToast } from '../ui/toast.js';
 // Antes se podía cambiar la maestra sin conocer la actual: bastaba una sesión
 // desbloqueada y desatendida para secuestrar la bóveda.
 export function startCambiarMaster() {
-  openModal('Cambiar contraseña maestra', 'Confirmá tu contraseña maestra <strong>actual</strong> para continuar.',
+  openModal('Cambiar contraseña maestra', 'Confirmá tu contraseña maestra <strong>actual</strong> para continuar. Tus códigos no cambian: si creés que alguien la conoce, después generá códigos nuevos, que cambian la llave de la bóveda.',
     `<div class="irow" style="margin-top:4px"><input class="minp" id="m-oldmp" type="password" autocomplete="current-password" spellcheck="false" placeholder="Contraseña actual..."><button class="vbtn" data-accion="ver" data-para="m-oldmp"><i class="bi bi-eye"></i></button></div>`,
     [{ lbl: 'Cancelar', cls: 'sec', fn: closeModal }, { lbl: '<i class="bi bi-arrow-right"></i> Continuar', cls: '', fn: verifyOldMaster }]
   ); setTimeout(() => document.getElementById('m-oldmp')?.focus(), 100);

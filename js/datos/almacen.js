@@ -2,8 +2,9 @@
 import { ITER_LEGACY } from '../cifrado/cifrado.js';
 import { sobreValido } from '../cifrado/sobre.js';
 
-// ENV y DEV son el formato actual. SALT, ITER y CHK quedaron del anterior.
-export const K = { V: 'vlt_v6', ENV: 'vlt_e7', DEV: 'vlt_q7', SALT: 'vlt_s6', CFG: 'vlt_c6', LOG: 'vlt_l6', ITER: 'vlt_i6', CHK: 'vlt_k6', FAIL: 'vlt_f6', DRAFT: 'vlt_d6' };
+// V, ENV y DEV son el formato actual. V6, SALT, ITER y CHK quedaron del anterior.
+// La bóveda nueva va con otro nombre para que una versión vieja no la pueda pisar.
+export const K = { V: 'vlt_v7', V6: 'vlt_v6', ENV: 'vlt_e7', DEV: 'vlt_q7', SALT: 'vlt_s6', CFG: 'vlt_c6', LOG: 'vlt_l6', ITER: 'vlt_i6', CHK: 'vlt_k6', FAIL: 'vlt_f6', DRAFT: 'vlt_d6' };
 export function leerSobre() {
   try { const s = JSON.parse(localStorage.getItem(K.ENV)); return sobreValido(s) ? s : null; } catch { return null; }
 }
@@ -11,10 +12,10 @@ export function leerSobre() {
 export const idLlave = () => leerSobre()?.id ?? null;
 export function formato() {
   if (localStorage.getItem(K.ENV)) return 'nuevo';
-  return localStorage.getItem(K.V) || localStorage.getItem(K.CHK) ? 'anterior' : 'ninguno';
+  return localStorage.getItem(K.V6) || localStorage.getItem(K.CHK) ? 'anterior' : 'ninguno';
 }
 // Cómo estaba lo que abre la bóveda: antes de reemplazarlo se comprueba que siga igual.
-export const foto = () => [K.ENV, K.V, K.SALT].map(k => localStorage.getItem(k));
+export const foto = () => [K.ENV, K.V, K.V6, K.SALT].map(k => localStorage.getItem(k));
 export const sigueIgual = antes => foto().every((v, i) => v === antes[i]);
 export function getIter() { const v = parseInt(localStorage.getItem(K.ITER), 10); return Number.isFinite(v) && v >= 100000 ? v : ITER_LEGACY; }
 // Las preferencias no son imprescindibles: si no entran, la app sigue.

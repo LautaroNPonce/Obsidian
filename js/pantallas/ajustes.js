@@ -17,7 +17,7 @@ import { showToast } from '../ui/toast.js';
 
 export function saveAL() { const m = limitarMin(document.getElementById('al-min').value); document.getElementById('al-min').value = m; estado.alSecs = m * 60; estado.idleSecs = 0; const cfg = loadCfg(); cfg.autoBloquearMin = m; saveCfg(cfg); showToast(`Auto-bloqueo: ${m} min`); }
 export function promptCodigosNuevos() {
-  openModal('Códigos nuevos', 'Cuando termines, los códigos anteriores dejan de servir. Confirmá tu contraseña maestra.',
+  openModal('Códigos nuevos', 'Cuando termines, los códigos anteriores dejan de abrir lo que está en este celular. Los backups que ya hiciste siguen pidiendo los de antes: si alguien vio tus códigos, borrá esos backups. Confirmá tu contraseña maestra.',
     `<div class="irow" style="margin-top:4px"><input class="minp" id="m-cod" type="password" autocomplete="current-password" placeholder="Contraseña maestra..."><button class="vbtn" data-accion="ver" data-para="m-cod"><i class="bi bi-eye"></i></button></div>`,
     [{ lbl: 'Cancelar', cls: 'sec', fn: closeModal }, { lbl: '<i class="bi bi-arrow-right"></i> Continuar', cls: '', fn: confirmarCodigosNuevos }]
   );

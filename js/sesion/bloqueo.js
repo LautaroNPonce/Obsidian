@@ -15,7 +15,7 @@ export function lockVault() {
   guardarBorrador(); // lee el formulario antes de que se vacíe
   // Antes `vaults` quedaba descifrado en memoria y el DOM conservaba los datos.
   estado.ck = null; estado.entries = []; estado.vaults = {}; estado.av = 'personal'; estado.logCache = [];
-  estado.editId = null; estado.pendiente = null; estado.archivo = null; estado.lastGen = ''; estado.genCopiada = ''; estado.pendingImport = null;
+  estado.editId = null; estado.pendiente = null; estado.archivo = null; estado.turnoFlujo++; estado.lastGen = ''; estado.genCopiada = ''; estado.pendingImport = null;
   Object.keys(vis).forEach(k => delete vis[k]);
   stopAL(); closeModal();
   ['elist', 'alerts-list', 'log-list', 'frow', 'm-body', 'm-actions'].forEach(id => {

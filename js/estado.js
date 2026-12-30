@@ -20,6 +20,7 @@ export const estado = {
   // almacenamiento ya no coincide, otra pestaña lo cambió y no se pisa.
   vistoV: null,
   vistoLlave: null,
+  turnoFlujo: 0,       // cambia con «Volver» o al bloquear: lo que estaba calculando se descarta
   turnoModal: 0,       // cambia al abrir o cerrar un diálogo: así «Cancelar» frena de verdad
 };
 export function getE() { return (estado.vaults[estado.av]?.entries) || []; }

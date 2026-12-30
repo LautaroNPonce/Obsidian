@@ -10,7 +10,7 @@ export const ceder = () => new Promise(r => {
 });
 // Nada de lo escrito para entrar, ni los códigos, queda en la página.
 export function vaciarCamposDeAcceso() {
-  for (const id of ['sm-inp', 'sc-inp', 'lock-inp', 'lock-equipo', 'rec-inp', 'res-clave', 'res-equipo', 'cod-chk-equipo', 'cod-chk-rec']) {
+  for (const id of ['sm-inp', 'sc-inp', 'lock-inp', 'lock-equipo', 'rec-inp', 'res-clave', 'res-equipo', 'res-rec', 'cod-chk-equipo', 'cod-chk-rec', 'cod-chk-clave']) {
     const el = document.getElementById(id); if (el) el.value = '';
   }
   for (const id of ['sm-err', 'sc-err', 'lock-err', 'cod-equipo', 'cod-rec', 'cod-err', 'rec-err', 'res-err', 'res-nombre']) {

@@ -27,7 +27,7 @@ test('dos pestañas que pasan de formato a la vez: la segunda no pisa a la prime
   await a.fijarClave(CLAVE);
   const despues = storage.copia();
   await b.fijarClave('Otra-Clave-99-Sol');
-  for (const k of ['vlt_v6', 'vlt_e7', 'vlt_q7']) assert.equal(storage.getItem(k), despues.get(k), k);
+  for (const k of ['vlt_v7', 'vlt_e7', 'vlt_q7']) assert.equal(storage.getItem(k), despues.get(k), k);
   assert.match(b.el('toast-msg').textContent, /otra ventana/);
   const c = await cargarApp({ storage });
   await c.desbloquear(CLAVE);

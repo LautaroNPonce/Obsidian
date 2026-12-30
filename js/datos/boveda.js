@@ -44,7 +44,7 @@ export async function loadVaults() {
 }
 // Todo lo cifrado con una llave, para pasarlo a otra.
 export async function leerTodo(llave) {
-  const v = localStorage.getItem(K.V), r = localStorage.getItem(K.LOG), b = localStorage.getItem(K.DRAFT);
+  const v = localStorage.getItem(formato() === 'anterior' ? K.V6 : K.V), r = localStorage.getItem(K.LOG), b = localStorage.getItem(K.DRAFT);
   let vaults = {}, registro = [], borrador = null;
   if (v) { try { vaults = await adec(llave, v); } catch { throw new Error('boveda-ilegible'); } }
   if (r) {

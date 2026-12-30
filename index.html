@@ -99,7 +99,8 @@
       <div class="auth-badge">Paso 3 de 3</div>
       <div class="master-wrap" id="cod-ver">
         <div class="auth-title">Anotá tus dos códigos</div>
-        <div class="auth-sub">En papel, sin fotos ni capturas, y guardados lejos del celular.</div>
+        <div class="auth-sub">En papel, sin fotos ni capturas, y guardados lejos del celular. Recién valen cuando completes
+          el paso siguiente.</div>
         <div class="codigo"><span>Código de dispositivo: para un celular nuevo</span><code id="cod-equipo"></code></div>
         <div class="codigo"><span>Código de recuperación: si olvidás tu clave maestra</span><code id="cod-rec"></code></div>
         <button class="abtn" data-accion="codigos-anotados"><i class="bi bi-arrow-right-circle"></i> Ya los anoté</button>
@@ -107,9 +108,14 @@
       </div>
       <div class="master-wrap" id="cod-comprobar" hidden>
         <div class="auth-title">Comprobemos el papel</div>
-        <div class="auth-sub">Mirando lo que anotaste, escribí los últimos 4 caracteres de cada código.</div>
+        <div class="auth-sub">Mirando lo que anotaste, escribí los últimos 4 caracteres de cada código, y tu contraseña
+          maestra.</div>
         <input class="minp" id="cod-chk-equipo" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" maxlength="6" placeholder="Fin del código de dispositivo" data-enter="comprobar-codigos">
         <input class="minp" id="cod-chk-rec" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" maxlength="6" placeholder="Fin del código de recuperación" data-enter="comprobar-codigos">
+        <div class="irow">
+          <input class="minp" id="cod-chk-clave" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="Contraseña maestra" data-enter="comprobar-codigos">
+          <button class="vbtn" data-accion="ver" data-para="cod-chk-clave"><i class="bi bi-eye"></i></button>
+        </div>
         <button class="abtn" data-accion="comprobar-codigos"><i class="bi bi-shield-check"></i> Comprobar y guardar</button>
         <button class="abtn sec" data-accion="ver-codigos"><i class="bi bi-eye"></i> Ver los códigos otra vez</button>
       </div>
@@ -135,7 +141,8 @@
     <div class="auth-wrap">
       <div class="auth-logo"><i class="bi bi-upload"></i></div>
       <div class="auth-title">Restaurar un backup</div>
-      <div class="auth-sub">Elegí tu archivo .vault y escribí la clave maestra que tenías al crearlo.</div>
+      <div class="auth-sub">Elegí tu archivo .vault y escribí la clave maestra y el código de dispositivo de cuando lo
+        creaste. Si olvidaste la clave, alcanza con el código de recuperación.</div>
       <div class="master-wrap">
         <label class="abtn sec"><i class="bi bi-file-earmark-lock"></i> Elegir archivo<input type="file"
             accept=".vault" style="display:none" data-change="elegir-backup"></label>
@@ -146,6 +153,9 @@
         </div>
         <div id="res-equipo-wrap" class="irow">
           <input class="minp" id="res-equipo" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" placeholder="Código de dispositivo" data-enter="restaurar">
+        </div>
+        <div id="res-rec-wrap" class="irow">
+          <input class="minp" id="res-rec" type="text" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" placeholder="¿Olvidaste la clave? Código de recuperación" data-enter="restaurar">
         </div>
         <button class="abtn" data-accion="restaurar"><i class="bi bi-arrow-right-circle"></i> Restaurar</button>
         <button class="abtn sec" data-accion="cancelar-flujo"><i class="bi bi-arrow-left"></i> Volver</button>

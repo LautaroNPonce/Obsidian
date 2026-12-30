@@ -65,7 +65,7 @@ export function volverAlPaso1() { showS('s-setup'); }
 // Abandonar no escribe nada: todo queda como estaba antes de empezar.
 export function cancelarFlujo() {
   const modo = estado.pendiente?.modo;
-  estado.pendiente = null; estado.archivo = null;
+  estado.pendiente = null; estado.archivo = null; estado.turnoFlujo++;
   vaciarCamposDeAcceso();
   if (modo === 'cambiar' && estado.ck) return showS('s-main');
   if (hayBoveda()) return mostrarBloqueo();

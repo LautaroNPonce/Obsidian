@@ -132,7 +132,7 @@ Todo vive en el `localStorage` del navegador, bajo el prefijo `vlt_`. No hay arc
 
 | Clave | Qué es |
 |---|---|
-| `vlt_v6` | Bóveda cifrada |
+| `vlt_v7` | Bóveda cifrada |
 | `vlt_e7` | Sobre: la llave de la bóveda envuelta con la clave maestra y con el código de recuperación |
 | `vlt_q7` | Código de dispositivo (sin cifrar: protege las copias, no un celular abierto) |
 | `vlt_c6`, `vlt_l6`, `vlt_d6`, `vlt_f6` | Preferencias, registro cifrado, borrador cifrado e intentos fallidos |
@@ -143,7 +143,7 @@ Todo vive en el `localStorage` del navegador, bajo el prefijo `vlt_`. No hay arc
 
 **Bóvedas anteriores** (PBKDF2, `vlt_s6`): se abren con su clave y en el momento pasan al formato nuevo. Hasta comprobar los códigos no se cambia nada. Sus backups también se pueden restaurar e importar.
 
-**Backup `.vault`:** lleva la bóveda y el sobre. En otro celular se restaura con la clave maestra y el código de dispositivo.
+**Backup `.vault`:** lleva la bóveda y el sobre. En otro celular se restaura con la clave maestra y el código de dispositivo, o solo con el código de recuperación. Un archivo ya exportado sigue pidiendo la clave y los códigos del día en que se creó.
 
 ---
 

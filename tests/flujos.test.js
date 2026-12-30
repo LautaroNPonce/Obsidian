@@ -520,3 +520,67 @@ test('un código guardado equivocado se reemplaza por el escrito', async () => {
   assert.equal(sitios(app), 'Ejemplo');
   assert.equal(storage.getItem('vlt_q7'), codigos.equipo);
 });
+
+// ── Segunda pasada de la revisión ──
+test('después de restaurar un archivo se avisa que hay que exportar uno nuevo', async () => {
+  const { app, codigos } = await conBoveda();
+  const copia = await exportar(app);
+  const otro = await cargarApp();
+  otro.run('irRestaurar()');
+  await elegirArchivo(otro, copia);
+  otro.el('res-rec').value = codigos.recuperacion;
+  await otro.run('doRestaurar()'); await otro.asentar();
+  await otro.fijarClave(NUEVA);
+  assert.match(otro.el('m-title').innerHTML, /Códigos guardados/);
+});
+
+test('si la clave falla al desbloquear, se puede escribir el código de dispositivo', async () => {
+  const { app } = await conBoveda();
+  app.run('lockVault()'); await app.asentar();
+  app.el('lock-equipo-wrap').hidden = true; // como está en el HTML
+  await app.desbloquear('Clave-Equivocada-000');
+  assert.equal(app.el('lock-equipo-wrap').hidden, false);
+});
+
+test('restaurar con el código de recuperación tampoco pisa una bóveda existente', async () => {
+  const { app, codigos } = await conBoveda();
+  const copia = await exportar(app);
+  const { storage } = await conBoveda();
+  const otro = await cargarApp({ storage });
+  const antes = storage.copia();
+  otro.run('irRestaurar()');
+  await elegirArchivo(otro, copia);
+  otro.el('res-rec').value = codigos.recuperacion;
+  await otro.run('doRestaurar()'); await otro.asentar();
+  assert.equal(otro.run('pendiente'), null);
+  igual(storage, antes);
+});
+
+test('una restauración pendiente no pisa una bóveda creada mientras tanto', async () => {
+  const { app, codigos } = await conBoveda();
+  const copia = await exportar(app);
+  const storage = new FakeStorage();
+  const otro = await cargarApp({ storage });
+  otro.run('irRestaurar()');
+  await elegirArchivo(otro, copia);
+  otro.el('res-rec').value = codigos.recuperacion;
+  await otro.run('doRestaurar()'); await otro.asentar();
+  await conBoveda(storage); // otra ventana crea una bóveda
+  const antes = storage.copia();
+  otro.run('pendiente.foto = foto()'); // aun si la foto no la delatara
+  await otro.fijarClave(NUEVA);
+  igual(storage, antes);
+});
+
+test('volver atrás con el código de recuperación a medio comprobar no sigue', async () => {
+  const { app, codigos } = await conBoveda();
+  const copia = await exportar(app);
+  const otro = await cargarApp();
+  otro.run('irRestaurar()');
+  await elegirArchivo(otro, copia);
+  otro.el('res-rec').value = codigos.recuperacion;
+  const tarea = otro.run('doRestaurar()');
+  otro.run('cancelarFlujo()');
+  await tarea; await otro.asentar();
+  assert.equal(otro.run('pendiente'), null);
+});

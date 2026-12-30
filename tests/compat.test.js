@@ -44,5 +44,5 @@ test('un backup de la versión publicada se importa', async () => {
 });
 
 test('la caché del service worker cambió', () => {
-  assert.ok(leer('sw.js').includes("'obsidian-v6'"));
+  assert.ok(leer('sw.js').includes("'obsidian-v7'"));
 });

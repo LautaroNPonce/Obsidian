@@ -54,7 +54,7 @@ export function instalarLlaves(p) {
     await adec(await llaveDeBoveda(await abrirConRecuperacion(sobre, p.codigos.recuperacion.bytes)), boveda);
     if (!vigente()) return 'cancelado';
     // Una instalación nueva nunca pisa una bóveda, y nada pisa lo que cambió.
-    if ((p.modo === 'nueva' && hayBoveda()) || !sigueIgual(p.foto)) return 'cambio';
+    if ((['nueva', 'restaurar'].includes(p.modo) && hayBoveda()) || !sigueIgual(p.foto)) return 'cambio';
     escribirTodoONada({
       [K.V]: boveda, [K.LOG]: registro, [K.DRAFT]: borrador, [K.DEV]: p.codigos.equipo.texto, [K.ENV]: JSON.stringify(sobre),
       [K.V6]: null, [K.SALT]: null, [K.ITER]: null, [K.CHK]: null, [K.FAIL]: null,

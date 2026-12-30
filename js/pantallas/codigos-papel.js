@@ -16,7 +16,7 @@ const REGISTRO = {
   anterior: ['Cifrado reforzado', 'Bóveda pasada al formato nuevo, con códigos en papel'],
   restaurar: ['Backup restaurado', 'Bóveda restaurada desde un archivo'],
   recuperar: ['Cuenta recuperada', 'Clave maestra y códigos nuevos'],
-  codigos: ['Códigos renovados', 'Los códigos anteriores dejaron de servir'],
+  codigos: ['Códigos renovados', 'Los anteriores ya no abren lo de este celular'],
 };
 const ultimos = codigo => codigo.texto.replaceAll('-', '').slice(-4);
 
@@ -77,7 +77,7 @@ export async function comprobarCodigos() {
     if (p.modo === 'nueva') saveCfg({ autoBloquearMin: 5, vaultKeys: ['personal'] });
     await openMain();
     addLog(...REGISTRO[p.modo], 'bi-shield-check', '#10b981');
-    if (p.modo === 'nueva' || p.modo === 'restaurar') showToast('Códigos guardados');
+    if (p.modo === 'nueva') showToast('Códigos guardados');
     else avisarCodigosNuevos();
   } catch { err.textContent = 'No se pudo guardar. No se cambió nada.'; }
   finally { estado.ocupado = false; }

@@ -60,8 +60,8 @@ async function abrir(p, errEl) {
   }
   let cruda;
   try { cruda = await abrirConClave(sobre, p, equipo); } catch {
-    // Sin el código guardado no se sabe cuál de los dos está mal.
-    if (!guardado) document.getElementById('lock-equipo-wrap').hidden = false;
+    // Puede estar mal la clave o el código guardado: se deja escribirlo.
+    document.getElementById('lock-equipo-wrap').hidden = false;
     return contarFallo(errEl);
   }
   const texto = await textoDeCodigo('equipo', equipo);

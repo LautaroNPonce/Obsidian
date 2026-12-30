@@ -1,6 +1,6 @@
 // Cambiar este número en cada publicación que toque archivos de la app: es lo que
 // hace que los celulares bajen la versión nueva y muestren el aviso.
-const CACHE = 'obsidian-v6';
+const CACHE = 'obsidian-v7';
 
 // Solo archivos propios. Los de terceros (CDN y fuentes) no se guardan acá: si el
 // CDN devolviera algo comprometido, quedaría en el dispositivo.

@@ -33,7 +33,7 @@ En la PC, abrir <http://localhost:8000> en una ventana de incógnito, con **cont
 
 ## Revisión
 
-Un subagente encontró un caso grave (con dos ventanas abiertas se podía perder la bóveda) y seis importantes. Se corrigieron todos menos uno, que es una decisión tuya (abajo).
+Un subagente revisó dos veces. La primera encontró un caso grave (con dos ventanas abiertas se podía perder la bóveda) y seis importantes; todos se corrigieron salvo uno, que es una decisión tuya (abajo). La segunda no encontró nada grave ni importante. Los arreglos menores que se hicieron después se comprobaron con pruebas, sin otra revisión.
 
 ## Para decidir
 
@@ -45,10 +45,13 @@ Al comprobar los códigos se escriben solo los **últimos 4 caracteres** de cada
 - Si el navegador no tuviera WebAssembly, la bóveda no se podría abrir. Hay que probarla en tu celular antes de confiarle tus claves.
 - Si el celular se apagara justo mientras se guardan códigos nuevos, la bóveda podría quedar sin abrir. Es muy improbable; un backup lo cubre.
 - En un caso raro el aviso puede decir «no se cambió nada» cuando sí se guardó.
+- Si Android cierra la app mientras anotás códigos nuevos, al volver no avisa que no sirven. Valen recién cuando completás la comprobación.
+- Al pasar la bóveda de formato, quien agarre el celular justo después de que escribas tu clave podría elegir la suya. No dejes el celular a medio camino.
 
 ## Antes de publicar
 
 1. Desactivar Netlify.
 2. Exportar un backup desde el celular.
 3. Después de publicar, tocar «Actualizar» en el aviso de versión nueva.
+   **No volver a la versión anterior en Vercel:** no ve las bóvedas nuevas. Si algo falla, se corrige hacia adelante.
 4. Tener papel y lapicera: al desbloquear va a pedir los códigos.
